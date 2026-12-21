@@ -17,7 +17,7 @@ button{border-radius:13px;background:var(--paper);box-shadow:0 3px 0 #28363b29}
 #styleBtn,#editSet{width:95%}
 #level{color:var(--teal)}
 #guide{text-align:left;line-height:1.45}
-.preview #toolRow,.racing #toolRow,.live>nav,.live>footer,.live>aside,.live #toolRow button:not(#runWorld):not(#sunset){display:none}
+.preview #toolRow,.racing #toolRow,.live>nav,.live>footer,.live>aside,.live #toolRow button:not(#runWorld):not(#sunset):not(#walkBtn){display:none}
 .live #toolRow{top:4%}
 #tip{top:24%}
 .town nav{top:2%;align-items:center;border-radius:16px;padding:4px;background:#115a5d30;justify-content:space-between}
@@ -52,3 +52,18 @@ button{border-radius:13px;background:var(--paper);box-shadow:0 3px 0 #28363b29}
 .connected #roomBtn{background:#146b59}
 #picker #joinRoom{height:9vh}
 .away>canvas,.away>nav,.away>footer,.away>aside,.away #heightBox,.away #toolRow button:not(#roomBtn){pointer-events:none;opacity:.65}.connected #toolRow{z-index:2}.away #roomBtn{background:#a84220}
+#walkHud,#walkBtn{display:none}
+.live #toolRow #walkBtn{display:block;background:#2268a5;color:white}
+.walking #walkHud{display:block;position:fixed;inset:0;z-index:1;touch-action:none}
+.walking #toolRow{z-index:2}
+#walkLook{position:absolute;inset:0}
+#stickPad{position:absolute;left:6vw;bottom:7vh;width:30vh;height:30vh;max-width:25vw;max-height:25vw;border-radius:50%;background:#16384760;box-shadow:inset 0 0 0 3px #ffffffaa}
+#stickKnob{position:absolute;inset:31%;border-radius:50%;background:#fffcf0e8;box-shadow:0 3px 10px #18354250;pointer-events:none}
+#walkHint{position:absolute;bottom:5vh;left:50%;transform:translateX(-50%);background:#163747bb;color:white;padding:.6em 1em;border-radius:30px;pointer-events:none}
+#walkMap{position:absolute;top:4vh;right:3vw;width:21vh;height:21vh;border:3px solid white;border-radius:16px;box-shadow:0 2px 9px #203f4933;pointer-events:none}
+#walkActions{position:absolute;bottom:6vh;right:3vw;display:grid;grid-template-columns:auto auto;gap:1.8vh}
+#walkActions button{font-size:min(1.85vw,18px);height:10vh}
+#walkActions #walkHome{grid-column:span 2}
+#walkHud:not(.flying) #walkUp,#walkHud:not(.flying) #walkDown{display:none}
+.walking #tip{display:none!important}
+
