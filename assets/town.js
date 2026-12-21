@@ -1,6 +1,6 @@
 const tileCache=new Map()
-const $=id=>document.getElementById(id),town=!selecting&&location.hash==='#town'
-let library=JSON.parse(readRecord('models')||'[]'),city=JSON.parse(readRecord(cityKey)||'[]'),past=[],units=[],selected=-1,choice=null,action=null,tilt=.78,focus=new T.Vector3(),mode='旋转'
+const $=id=>document.getElementById(id),town=visiting||(!selecting&&location.hash==='#town')
+let library=visiting?incoming.models:JSON.parse(readRecord('models')||'[]'),city=visiting?incoming.items:JSON.parse(readRecord(cityKey)||'[]'),past=[],units=[],selected=-1,choice=null,action=null,tilt=.78,focus=new T.Vector3(),mode='旋转'
 function button(parent,label,fn,id){
  let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(id)b.id=id;parent.append(b);return b
 }
@@ -121,7 +121,7 @@ function model(item){
 }
 function locate(g,v){g.position.set(v.x,altitude(v)+(tiles.includes(v.type)?0:.105),v.z);g.rotation.y=v.q*Math.PI/2;g.scale.setScalar(v.scale||1)}
 function remember(){past.push(JSON.stringify(city));if(past.length>30)past.shift()}
-function commit(){storeList(cityKey,city)}
+function commit(){window.lanCommit?.();if(!visiting)storeList(cityKey,city)}
 function dropGroup(g){while(g.children.length)dispose(g.children[0]);s.remove(g)}
 function refresh(){window.resetPick?.();units.forEach(dropGroup);units=city.map(model);units.forEach(g=>s.add(g));mark(-1);commit()}
 
@@ -188,7 +188,7 @@ function initTown(){library=[paperItem,fireItem,...library]
  button(bar,'移除',()=>{if(selected<0)return say('先点一个模型');remember();city.splice(selected,1);refresh()},'removeBtn')
  button(bar,'平移',e=>{mode=mode==='平移'?'旋转':'平移';e.target.textContent=mode==='平移'?'恢复旋转':'平移';choice=null;say(mode==='平移'?'拖动地面平移视角':'拖动空地旋转视角')},'panBtn')
  button(bar,'俯视',()=>{tilt=1.565;orbit()})
- button(bar,'保存世界',()=>{if(storeList(cityKey,city))say('世界已保存')})
+ button(bar,'保存世界',()=>{if(!visiting&&storeList(cityKey,city))say('世界已保存')},'saveWorld')
  function bind(b,type){b.onpointerdown=e=>{tray.querySelectorAll('.on:not([id])').forEach(b=>b.classList.remove('on'));choice=null;mode='旋转';$('panBtn').textContent='平移';begin(e,type,b)}}
  const worlds=button(bar,'切换世界 ▾',()=>{if(storeList(cityKey,city))navigateTo('')},'realmBtn')
  bar.insertBefore(worlds,$('revert'))
@@ -239,7 +239,7 @@ function initTown(){library=[paperItem,fireItem,...library]
  if(library.length>4)button(tray,'›',()=>page((n+1)%Math.ceil(library.length/4)))
  }
  }
- page();refresh();if(sessionStorage.paperPlace){let f=sessionStorage.paperPlace===fireID;sessionStorage.removeItem("paperPlace");cat=3;page();choice=f?fireID:paperID;setTimeout(()=>say("点空地放下"+(f?fireItem:paperItem).name),150)}onresize=()=>{r.setSize(innerWidth,innerHeight);orbit()};onresize()
+ page();refresh();if(!visiting&&sessionStorage.paperPlace){let f=sessionStorage.paperPlace===fireID;sessionStorage.removeItem("paperPlace");cat=3;page();choice=f?fireID:paperID;setTimeout(()=>say("点空地放下"+(f?fireItem:paperItem).name),150)}onresize=()=>{r.setSize(innerWidth,innerHeight);orbit()};onresize()
  plus.onclick=()=>{zoom=Math.min(5,zoom*1.25);orbit()};minus.onclick=()=>{zoom=Math.max(.065,zoom/1.25);orbit()}
  view.onclick=()=>{
  angle=.52;tilt=.64

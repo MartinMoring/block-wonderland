@@ -44,3 +44,11 @@ button{border-radius:13px;background:var(--paper);box-shadow:0 3px 0 #28363b29}
 #picker h2{font-size:4vh}
 #picker article{overscroll-behavior:contain}
 #shade section button{font-size:min(1.9vw,18px)}
+#roomBtn,#joinRoom,#hostNow,#joinNow{background:#265bb1;color:#fff}
+#lanPanel{max-width:72vw}
+#lanPanel p{white-space:pre-line;line-height:1.75}
+#lanPanel input{padding:.6em;border-radius:.6em;margin:.3em;border:1px solid #b9d9df;font:inherit;width:38%;user-select:text;touch-action:auto}
+.connected #backBtn,.connected #realmBtn,.connected #runWorld,.connected #previewBtn,.connected #raceOpen,.connected #clearBtn,.connected #revert,.guest #lockSet,.guest #saveWorld,.guest #cat3{display:none!important}
+.connected #roomBtn{background:#146b59}
+#picker #joinRoom{height:9vh}
+.away>canvas,.away>nav,.away>footer,.away>aside,.away #heightBox,.away #toolRow button:not(#roomBtn){pointer-events:none;opacity:.65}.connected #toolRow{z-index:2}.away #roomBtn{background:#a84220}

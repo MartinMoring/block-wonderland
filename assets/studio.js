@@ -119,7 +119,7 @@ function studio(){
  })
  option('groupSet','组合',()=>{if(chosen.size<2)return say('打开多选，点两件以上');let id=Date.now();edit(items=>items.forEach(v=>v.group=id));multi=false;$('multi').className=''})
  option('splitSet','解组',()=>{edit(items=>items.forEach(v=>delete v.group));let i=selected;chosen.clear();mark(i)})
- option('lockSet',lock()?'解锁':'锁定',()=>{let value=!lock();remember();for(let i of chosen)city[i].locked=value;showSet();commit()})
+ option('lockSet',lock()?'解锁':'锁定',()=>{if(visiting)return say('锁定由房主管理');let value=!lock();remember();for(let i of chosen)city[i].locked=value;showSet();commit()})
  option('closeTool','返回',()=>{})
  },panel)
  add('multi','多选',e=>{multi=!multi;e.target.className=multi?'on':'';brush='';$('paint').textContent='画笔';say(multi?'点选多件，再点工具箱':'可拖动选中的模型')})

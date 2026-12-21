@@ -14,9 +14,9 @@ if(localStorage.worldIndex==null){
  }catch{alert('旧世界保留在本机，空间不足，无法合并')}
  }else indexWrite([])
 }
-const activeWorld=catalog.find(w=>w.id===sessionStorage.worldId)
+const activeWorld=visiting?{id:'visitor',name:'伙伴共建',size:incoming.size}:catalog.find(w=>w.id===sessionStorage.worldId)
 const span=activeWorld?.size||64,edge=span/2-2
-const selecting=!activeWorld||!['#town','#build'].includes(location.hash)
+const selecting=!visiting&&(!activeWorld||!['#town','#build'].includes(location.hash))
 const cityKey='world.'+activeWorld?.id,routeKey=cityKey+'.route'
 async function navigateTo(hash){await pending;if(saveError)return;location.hash=hash;location.reload()}
 function picker(){
@@ -34,6 +34,7 @@ function picker(){
  card.append(name,document.createElement('br'),count+' 个模型')
  }}
  button(pane,'＋ 新建世界',create,'createWorld')
+ if(catalog.length&&lanCapable)button(pane,'加入共建',()=>joinDialog(),'joinRoom')
  if(catalog.length)button(pane,'世界模板',()=>templates(pane,render,open),'templates')
  }
  function open(entry){sessionStorage.worldId=entry.id;navigateTo('#town')}
@@ -48,7 +49,7 @@ function picker(){
  if(indexWrite([...catalog,entry]))open(entry)
  }
  input.onkeydown=e=>{if(e.key==='Enter')submit()}
- button(pane,'世界模板',()=>templates(pane,render,open),'templates');button(pane,'取消',render);button(pane,'创建并进入',submit,'confirmWorld')
+ if(lanCapable)button(pane,'加入共建',()=>joinDialog(),'joinRoom');button(pane,'世界模板',()=>templates(pane,render,open),'templates');button(pane,'取消',render);button(pane,'创建并进入',submit,'confirmWorld')
  input.focus();input.select()
  }
  render()

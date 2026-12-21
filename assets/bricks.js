@@ -1,11 +1,12 @@
-const designs=JSON.parse(readRecord('brickDesigns')||'[]')
+const designs=visiting?[]:JSON.parse(readRecord('brickDesigns')||'[]')
+if(visiting)for(const d of incoming.designs)designs[d.id-7]=d
 function registerBrick(d){
  const xs=d.cells.map(p=>p[0]),zs=d.cells.map(p=>p[1])
  dims[d.id]=[Math.max(...xs)-Math.min(...xs)+1,d.height,Math.max(...zs)-Math.min(...zs)+1]
 }
 
 function footprint(t,q){
- const [w,h,d]=dims[t],custom=designs.find(v=>v.id===t)
+ const [w,h,d]=dims[t],custom=designs[t-7]
  const list=custom?custom.cells:Array.from({length:w*d},(_,i)=>[i%w,Math.floor(i/w)])
  return list.map(([x,z])=>{
  x-=(w-1)/2;z-=(d-1)/2
