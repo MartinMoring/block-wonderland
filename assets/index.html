@@ -121,3 +121,19 @@ article button{height:auto;padding:6px;touch-action:pan-y}img{display:block;widt
 
 <style>#previewBtn,#exitPreview{background:#157969;color:white}.preview>nav:not(#previewTop),.preview>aside,.preview>footer:not(#previewBottom){display:none}#previewTop button,#previewBottom button{font-size:clamp(13px,1.9vw,20px);padding:0 1em}#previewTop{justify-content:center}</style><script src="preview.js"></script>
 
+<style>
+#raceOpen{background:#b94128;color:white}
+#race{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:space-between;pointer-events:auto}
+#race header,#race main{display:flex;align-items:center;justify-content:center;gap:1vw;padding:1vh;background:#fff5dded;min-height:12vh}
+#race button{font-size:min(1.9vw,18px);height:9vh}
+#race span{padding:.4em;border-radius:12px;color:white}
+#race .red{background:#bd382c}#race .blue{background:#176ab2}
+#race #status{font-size:min(1.9vw,18px);text-align:center}
+#race #roll{color:white;background:#137563;min-width:8em}
+#race button:disabled{opacity:.56}
+#race #die{width:8vh;height:8vh;position:relative;transform-style:preserve-3d;margin:0 2vh;transition:transform .65s ease-out}
+#die i{position:absolute;inset:0;display:grid;place-content:center;background:white;border:1px solid #d9d6cf;border-radius:12%;font:normal 7vh/1 sans-serif;color:#1b4663;backface-visibility:hidden}
+#race .result{position:absolute;top:35%;align-self:center;background:#fff3cf;padding:4vh;border-radius:24px;text-align:center;box-shadow:0 6px 24px #17395244}
+body.racing>nav,body.racing>footer,body.racing>aside,body.racing>#tip{display:none!important}
+</style>
+<script src="race.js"></script>
