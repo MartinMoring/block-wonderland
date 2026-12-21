@@ -1,0 +1,10 @@
+*.apk
+*.jks
+*.keystore
+*.class
+*.dex
+*.jar
+android-10/
+node_modules/
+.env*
+local.properties
