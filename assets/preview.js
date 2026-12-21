@@ -1,11 +1,11 @@
 let composite=null
 if(town){
- const open=button(bar,'合成预览',showComposite,'previewBtn')
+ const open=button(bar,'全景预览',showComposite,'previewBtn')
  bar.insertBefore(open,$('upBtn'))
 }
 function showComposite(){
  if(composite||action)return
- const records=['city','skyCity','spaceCity'].map((key,i)=>i===realm?city:JSON.parse(localStorage[key]||'[]'))
+ const records=[city.filter(v=>altitude(v)<8),city.filter(v=>altitude(v)>=8&&altitude(v)<22),city.filter(v=>altitude(v)>=22)]
  const stage=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,.1,1500)
  stage.add(new T.HemisphereLight(0xfffaff,0xffdfbb,.75))
  const light=new T.DirectionalLight(0xffeed7,.64);light.position.set(-7,17,9);light.castShadow=true
@@ -17,15 +17,15 @@ function showComposite(){
  for(let i=0;i<420;i++){let y=Math.random()*415;ctx.fillStyle='rgba(255,250,217,'+(1-y/420)+')';ctx.beginPath();ctx.arc(Math.random()*1500,y,Math.random()*1.8,0,7);ctx.fill()}
  stage.background=new T.CanvasTexture(bg)
  mesh(new RoundedBoxGeometry(64,1,64,2,.4),0x92cc71,0,-.5,0,stage)
- let base=0,all=new T.Box3(),boxes=[],models=[]
+ let all=new T.Box3(),boxes=[],models=[]
  records.forEach((list,i)=>{
   let bounds=new T.Box3()
   for(let v of list){
-   let g=model({...v,h:v.h??(v.type==='宇宙车'?(i===2?2:0):altitude(v))})
-   g.position.y+=base;stage.add(g);models.push(g);bounds.expandByObject(g)
+   let g=model(v)
+   stage.add(g);models.push(g);bounds.expandByObject(g)
   }
-  if(!list.length)bounds.setFromCenterAndSize(new T.Vector3(0,base,0),new T.Vector3(6,1,6))
-  boxes.push(bounds);all.union(bounds);base=Math.max(base+13,bounds.max.y+5)
+  if(!list.length)bounds.setFromCenterAndSize(new T.Vector3(0,[0,13,26][i],0),new T.Vector3(6,1,6))
+  boxes.push(bounds);if(list.length)all.union(bounds)
  })
  all.expandByPoint(new T.Vector3(0,0,0))
  const top=document.createElement('nav'),bottom=document.createElement('footer')

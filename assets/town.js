@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id),town=location.hash==='#town'
+const $=id=>document.getElementById(id),town=!selecting&&location.hash==='#town'
 let library=JSON.parse(localStorage.models||'[]'),city=JSON.parse(localStorage[cityKey]||'[]'),past=[],units=[],selected=-1,choice=null,action=null,tilt=.78,focus=new T.Vector3(),mode='旋转'
 function button(parent,label,fn,id){
  let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(id)b.id=id;parent.append(b);return b
@@ -9,7 +9,7 @@ function ask(msg,fn){
  shade.innerHTML='<section><h3>'+msg+'</h3></section>';let a=shade.firstChild
  button(a,'取消',()=>shade.replaceChildren());button(a,'确定',()=>{shade.replaceChildren();fn()},'yes')
 }
-function switchMode(){location.hash=town?'':'town';location.reload()}
+function switchMode(){navigateTo(town?'#build':'#town')}
 function storeList(key,list){try{localStorage.setItem(key,JSON.stringify(list));return true}catch(e){say('空间不足，未保存');return false}}
 function archive(){
  if(!data.length)return say('先搭一个作品吧')
@@ -31,8 +31,8 @@ clearBtn.onclick=()=>ask(town?'清空世界里的所有模型？':'清空正在�
  if(town){remember();city=[];refresh()}else{checkpoint();data=[];redraw()}
  say('已清空，可点撤销找回')
 })
-if(!town){
- for(let b of [button(bar,'保存',archive,'saveBtn'),button(bar,'作品库',browse,'gallery'),button(bar,'世界',switchMode,'enter')])bar.insertBefore(b,go)
+if(selecting)picker();else if(!town){
+ for(let b of [button(bar,'造积木',maker,'makeBrick'),button(bar,'保存',archive,'saveBtn'),button(bar,'作品库',browse,'gallery'),button(bar,'世界',switchMode,'enter')])bar.insertBefore(b,go)
 }else initTown()
 function model(item){
  let group=new T.Group()
@@ -104,7 +104,7 @@ function model(item){
  let bounds=new T.Box3().setFromObject(group),center=bounds.getCenter(new T.Vector3());center.y=bounds.min.y
  group.children.forEach(p=>p.position.sub(center))
  }
- locate(group,item);return group
+ paintModel(group,item);locate(group,item);return group
 }
 function locate(g,v){g.position.set(v.x,altitude(v)+(tiles.includes(v.type)?0:.105),v.z);g.rotation.y=v.q*Math.PI/2}
 function remember(){past.push(JSON.stringify(city));if(past.length>30)past.shift()}
@@ -112,11 +112,16 @@ function commit(){storeList(cityKey,city)}
 function dropGroup(g){while(g.children.length)dispose(g.children[0]);s.remove(g)}
 function refresh(){units.forEach(dropGroup);units=city.map(model);units.forEach(g=>s.add(g));mark(-1);commit()}
 
-function mark(i){selected=i;if(!window.outline)return;outline.visible=i>=0;if(i>=0)outline.box.setFromObject(units[i]).expandByScalar(.05)}
+function mark(i){selected=i
+ if($('heightBox')){
+ $('heightBox').hidden=i<0
+ if(i>=0){$('level').textContent=$('heightRange').value=altitude(city[i])}
+ }
+ if(!window.outline)return;outline.visible=i>=0;if(i>=0)outline.box.setFromObject(units[i]).expandByScalar(.05)}
 function orbit(){
- let h=14/zoom,w=h*innerWidth/innerHeight,dist=63*Math.cos(tilt)
- Object.assign(cam,{left:-w,right:w,top:h,bottom:-h,far:180})
- cam.position.set(dist*Math.sin(angle),63*Math.sin(tilt),dist*Math.cos(angle)).add(focus);cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ let h=14/zoom,w=h*innerWidth/innerHeight,dist=115*Math.cos(tilt)
+ Object.assign(cam,{left:-w,right:w,top:h,bottom:-h,far:320})
+ cam.position.set(dist*Math.sin(angle),115*Math.sin(tilt),dist*Math.cos(angle)).add(focus);cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()
 }
 function project(e){
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
@@ -133,10 +138,10 @@ function begin(e,type,b){
  if(action)return
  let p=project(e);if(!p)return
  let a=action={id:e.pointerId,x:e.clientX,y:e.clientY,start:p,center:focus.clone(),angle,tilt,i:-1,offset:new T.Vector3(),b}
- if(type!=null){a.v={type,x:0,z:0,q:0};a.g=model(a.v);a.g.visible=false;s.add(a.g)}
+ if(type!=null){focus.y=altitude({type});orbit();a.v={type,x:0,z:0,q:0};a.g=model(a.v);a.g.visible=false;s.add(a.g)}
  else{
  s.updateMatrixWorld();let hit=ray.intersectObjects(units,true)[0],i=hit?units.indexOf(hit.object.parent):-1
- if(i>=0&&mode!=='平移'){a.i=i;mark(i);a.v={...city[i]};a.g=units[i];a.offset.set(p.x-a.v.x,0,p.z-a.v.z)}
+ if(i>=0&&choice==null&&mode!=='平移'){a.i=i;mark(i);a.v={...city[i]};a.g=units[i];a.offset.set(p.x-a.v.x,0,p.z-a.v.z)}
  else if(choice!=null&&mode!=='平移'){a.v={type:choice,x:0,z:0,q:0};a.g=model(a.v);s.add(a.g);point(e)}
  else mark(-1)
  }
@@ -161,8 +166,8 @@ function finish(e){
 function initTown(){library=[paperItem,fireItem,...library]
  window.outline=new T.Box3Helper(new T.Box3(),0xff7117);outline.visible=false;s.add(outline);s.add(land);document.body.className='town';bar.replaceChildren();tray.replaceChildren();side.replaceChildren(plus,minus,view,clearBtn)
  s.background=new T.Color(0xb5e7ff)
- scenery();if(!realm)mesh(new T.BoxGeometry(64,.5,64),0x98cf72,0,-.25,0)
- let grid=new T.GridHelper(64,32,0x8ac56b,0x8ac56b);if(realm){grid.material.opacity=.31;grid.material.transparent=true;grid.material.vertexColors=false;grid.material.color.setHex(0xffffff)}grid.position.y=.005;s.add(grid)
+ mesh(new T.BoxGeometry(64,.5,64),0x98cf72,0,-.25,0)
+ let grid=new T.GridHelper(64,32,0x8ac56b,0x8ac56b);grid.position.y=.005;s.add(grid)
  button(bar,'‹ 搭建',switchMode,'backBtn');button(bar,'↶ 撤销',()=>{if(past.length){city=JSON.parse(past.pop());refresh()}},'revert')
  button(bar,'转向',()=>{if(selected<0)return say('先点一个模型');remember();let v=city[selected];v.q=(v.q+1)%4;locate(units[selected],v);mark(selected);commit()},'spin')
  button(bar,'移除',()=>{if(selected<0)return say('先点一个模型');remember();city.splice(selected,1);refresh()},'removeBtn')
@@ -170,18 +175,24 @@ function initTown(){library=[paperItem,fireItem,...library]
  button(bar,'俯视',()=>{tilt=1.565;orbit()})
  button(bar,'保存世界',()=>{if(storeList(cityKey,city))say('世界已保存')})
  function bind(b,type){b.onpointerdown=e=>{tray.querySelectorAll('.on:not([id])').forEach(b=>b.classList.remove('on'));choice=null;mode='旋转';$('panBtn').textContent='平移';begin(e,type,b)}}
- const names=['地面','天空','宇宙']
- let realmBtn=button(bar,names[realm]+' ▾',()=>{
- shade.innerHTML='<section><h3>选择世界</h3></section>'
- names.forEach((label,i)=>button(shade.firstChild,label+'世界',()=>{if(storeList(cityKey,city)){localStorage.realm=i;location.reload()}},'realm'+i))
- button(shade.firstChild,'取消',()=>shade.replaceChildren())
- },'realmBtn');bar.insertBefore(realmBtn,$('revert'))
+ const worlds=button(bar,'切换世界 ▾',()=>{if(storeList(cityKey,city))navigateTo('')},'realmBtn')
+ bar.insertBefore(worlds,$('revert'))
+ const heightBox=document.createElement('div');heightBox.id='heightBox';heightBox.hidden=true
+ heightBox.innerHTML='<label>高度 <output id="level"></output></label><input type="range" id="heightRange" min="0" max="48" step="1">'
+ document.body.append(heightBox);button(heightBox,'改色 · 材质',styleDialog,'styleBtn')
+ function raise(h){
+ if(selected<0)return say('先选一个模型')
+ let v=city[selected];v.h=Math.max(0,Math.min(48,h));locate(units[selected],v);mark(selected);commit()
+ focus.y=v.h;orbit()
+ }
+ $('heightRange').onpointerdown=()=>remember()
+ $('heightRange').oninput=e=>raise(Number(e.target.value))
  for(let dir of [1,-1])button(bar,dir>0?'升高':'降低',()=>{
  if(selected<0)return say('先选一个模型')
- let v=city[selected];remember();v.h=Math.max(0,Math.min(18,altitude(v)+dir));locate(units[selected],v);mark(selected);commit();say('高度 '+v.h)
+ remember();raise(altitude(city[selected])+dir)
  },dir>0?'upBtn':'downBtn')
  const sets=[['公路','十字路口','灯控斑马线','红绿灯','斑马线','人行道'],['水','船','树','人','车','草地','小花草地'],['飞机','云','彩虹','太阳','宇宙车']]
- let cat=[0,2,2][realm]
+ let cat=0
  function page(n=0){
  tray.replaceChildren();choice=null
  for(let [i,t] of ['道路','城镇','天空宇宙','作品库'].entries()){
@@ -198,11 +209,16 @@ function initTown(){library=[paperItem,fireItem,...library]
  }
  page();refresh();if(sessionStorage.paperPlace){let f=sessionStorage.paperPlace===fireID;sessionStorage.removeItem("paperPlace");cat=3;page();choice=f?fireID:paperID;setTimeout(()=>say("点空地放下"+(f?fireItem:paperItem).name),150)}onresize=()=>{r.setSize(innerWidth,innerHeight);orbit()};onresize()
  plus.onclick=()=>{zoom=Math.min(5,zoom*1.25);orbit()};minus.onclick=()=>{zoom=Math.max(.44,zoom/1.25);orbit()}
- view.onclick=()=>{angle=.52;tilt=.78;zoom=1;focus.set(0,0,0);orbit()}
+ view.onclick=()=>{
+ angle=.52;tilt=.64
+ const top=Math.max(0,...city.map(altitude))
+ focus.set(0,top/2,0);zoom=14/(14+top*.46);orbit()
+ };view.onclick()
  el.onpointerdown=e=>begin(e);el.onpointermove=el.onpointerup=el.onpointercancel=null
  window.addEventListener('pointermove',motion);window.addEventListener('pointerup',finish);window.addEventListener('pointercancel',finish)
- say('拖入模型 · 左右环绕，上下调整视角')
+ say(activeWorld.name+' · 拖动空地旋转视角')
 }
+
 
 
 

@@ -1,5 +1,5 @@
 // The board is a separate scene. World records are read only.
-if(town && realm===0)button(bar,'双人比赛',startRace,'raceOpen')
+if(town)button(bar,'双人比赛',startRace,'raceOpen')
 function startRace(){
  if(action||document.getElementById('race'))return
  const ui=document.createElement('div')
@@ -35,7 +35,7 @@ function startRace(){
  for(let i=0;i<7;i++)path.push([0,i])
  return path
  }
- let path=JSON.parse(localStorage.racePath||'null')||ring(),events=[],editing=false,playing=false,busy=false,over=false,closed=false,turn=0,players=[],az=0,pitch=1.04,zoom=1,grab=null
+ let path=JSON.parse(localStorage[routeKey]||'null')||ring(),events=[],editing=false,playing=false,busy=false,over=false,closed=false,turn=0,players=[],az=0,pitch=1.04,zoom=1,grab=null
  function assign(){
  events=[]
  const available=path.map((_,i)=>i).slice(1,-1)
@@ -99,9 +99,9 @@ function startRace(){
  editing=playing=busy=over=false;az=0;pitch=1.04;zoom=1;top();draw();foot.replaceChildren()
  button(foot,'自动路线',()=>{path=ring();setup()})
  button(foot,'自己铺路',()=>{editing=true;path=[];pitch=1.569;az=0;zoom=1;top();draw();foot.replaceChildren()
- button(foot,'取消',()=>{path=JSON.parse(localStorage.racePath||'null')||ring();setup()})
+ button(foot,'取消',()=>{path=JSON.parse(localStorage[routeKey]||'null')||ring();setup()})
  button(foot,'撤销',()=>{path.pop();draw();top()})
- button(foot,'完成（至少 8 格）',()=>{if(path.length>=8){storeList('racePath',path);setup()}},'finishRoute')
+ button(foot,'完成（至少 8 格）',()=>{if(path.length>=8){storeList(routeKey,path);setup()}},'finishRoute')
  },'editRoute')
  button(foot,'双人出发',beginGame,'roll')
  }
@@ -121,7 +121,7 @@ function startRace(){
  let status,die,roll,spins=0
  const faces=[[0,0],[0,90],[90,0],[-90,0],[0,-90],[0,180]]
  function beginGame(){
- storeList('racePath',path);playing=true;busy=over=false;turn=0;players=[{pos:0},{pos:0}]
+ storeList(routeKey,path);playing=true;busy=over=false;turn=0;players=[{pos:0},{pos:0}]
  draw();top();cars.forEach((g,i)=>g.position.copy(spot(i,0)))
  foot.innerHTML='<b id="status"></b><div id="die"></div>';status=$('status');die=$('die')
  faces.forEach(([x,y],i)=>{let a=document.createElement('i');for(let v of [[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]][i]){

@@ -1,0 +1,96 @@
+const catalog=JSON.parse(localStorage.worldIndex||'null')||[]
+function indexWrite(items){
+ try{localStorage.worldIndex=JSON.stringify(items);return true}
+ catch{alert('存储空间不足，请释放空间后重试');return false}
+}
+if(localStorage.worldIndex==null){
+ const old=['city','skyCity','spaceCity'].flatMap((key,i)=>JSON.parse(localStorage[key]||'[]').map(v=>({...v,h:i*13+(v.h??({'飞机':3,'云':4,'太阳':7,'彩虹':2,'宇宙车':i===2?2:0}[v.type]||0))})))
+ if(old.length||localStorage.racePath){
+ try{
+ localStorage['world.legacy']=JSON.stringify(old)
+ if(localStorage.racePath)localStorage['world.legacy.route']=localStorage.racePath
+ const first={id:'legacy',name:'我的世界'}
+ if(indexWrite([first]))catalog.push(first)
+ }catch{alert('旧世界保留在本机，空间不足，无法合并')}
+ }else indexWrite([])
+}
+const activeWorld=catalog.find(w=>w.id===sessionStorage.worldId)
+const selecting=!activeWorld||!['#town','#build'].includes(location.hash)
+const cityKey='world.'+activeWorld?.id,routeKey=cityKey+'.route'
+function navigateTo(hash){location.hash=hash;location.reload()}
+function picker(){
+ document.body.className='choosing'
+ const pane=document.createElement('div');pane.id='picker';document.body.append(pane)
+ function render(){
+ pane.replaceChildren()
+ if(catalog.length){
+ const title=document.createElement('h1');title.textContent='选择世界';pane.append(title)
+ const list=document.createElement('article');pane.append(list)
+ for(const entry of catalog){
+ const card=button(list,'',()=>open(entry))
+ const name=document.createElement('b');name.textContent=entry.name
+ const count=JSON.parse(localStorage['world.'+entry.id]||'[]').length
+ card.append(name,document.createElement('br'),count+' 个模型')
+ }}
+ button(pane,'＋ 新建世界',create,'createWorld')
+ }
+ function open(entry){sessionStorage.worldId=entry.id;navigateTo('#town')}
+ function create(){
+ pane.innerHTML='<h2>新建世界</h2><input id="worldName" maxlength="14" autocomplete="off" placeholder="给世界起个名字"><p></p>'
+ let n=catalog.length+1;while(catalog.some(w=>w.name==='世界 '+n))n++
+ const input=$('worldName');input.value='世界 '+n
+ function submit(){
+ const name=input.value.trim()
+ if(!name||catalog.some(w=>w.name===name)){pane.querySelector('p').textContent='换一个没有用过的名字吧';return}
+ const entry={id:Date.now().toString(36),name}
+ if(indexWrite([...catalog,entry]))open(entry)
+ }
+ input.onkeydown=e=>{if(e.key==='Enter')submit()}
+ button(pane,'取消',render);button(pane,'创建并进入',submit,'confirmWorld')
+ input.focus();input.select()
+ }
+ render()
+}
+
+function paintModel(group,item){
+ if(!item.tint&&item.surface==null)return
+ for(const p of group.children){
+ const mat=p.material
+ if(!mat||p.userData.light||mat.map&&mat.map!==wood&&mat.map!==felt)continue
+ if(item.tint){
+ const rgb=mat.color,light=Math.max(rgb.r,rgb.g,rgb.b)
+ if(light>.28){
+ const amount=light-Math.min(rgb.r,rgb.g,rgb.b)>.14?.86:.55
+ rgb.lerp(new T.Color(item.tint).multiplyScalar(.45+.55*light),amount)
+ if(mat.emissive?.getHex())mat.emissive.copy(rgb).multiplyScalar(.35)
+ }}
+ if(item.surface!=null&&mat.isMeshPhongMaterial){
+ const n=item.surface
+ mat.map=[wood,felt,null,null][n]
+ mat.shininess=[9,1,76,35][n];mat.specular.setHex([0x252019,0,0xffffff,0x777777][n])
+ if(n===2)mat.color.lerp(new T.Color(0x98a7bb),.26)
+ mat.needsUpdate=true
+ }
+ }
+}
+function styleDialog(){
+ if(selected<0||action)return
+ const i=selected,draft={...city[i]}
+ shade.innerHTML='<section id="paletteDialog"><b>选择颜色</b><div id="swatches"></div><label>自选颜色 <input id="customTint" type="color"></label><div id="surfaces"></div></section>'
+ const panel=$('paletteDialog')
+ function previewStyle(){
+ dropGroup(units[i]);units[i]=model(draft);s.add(units[i]);mark(i)
+ for(let b of $('swatches').children)b.classList.toggle('picked',b.dataset.color===(draft.tint||''))
+ for(let [n,b] of [...$('surfaces').children].entries())b.classList.toggle('on',n===(draft.surface??-1)+1)
+ }
+ for(const color of ['','#ed4242','#ff8c24','#ffda38','#70cc42','#0fb78f','#19b8ef','#3465ef','#9354dd','#f16ba9','#914f38','#ffffff','#293249']){
+ let b=button($('swatches'),color?'':'原色',()=>{draft.tint=color;if(color)$('customTint').value=color;previewStyle()})
+ b.dataset.color=color;if(color)b.style.background=color
+ }
+ $('customTint').value=draft.tint||'#e95632'
+ $('customTint').oninput=e=>{draft.tint=e.target.value;previewStyle()}
+ ;['原材质',...names].forEach((label,n)=>button($('surfaces'),label,()=>{draft.surface=n===0?null:n-1;previewStyle()}))
+ button(panel,'取消',()=>{dropGroup(units[i]);units[i]=model(city[i]);s.add(units[i]);mark(i);shade.replaceChildren()})
+ button(panel,'应用',()=>{remember();city[i]=draft;commit();shade.replaceChildren()},'applyStyle').className='on'
+ previewStyle()
+}

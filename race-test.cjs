@@ -8,9 +8,9 @@ try{
  const errors=[]
  p.on('pageerror',e=>{console.log(e.message);errors.push(e)})
  await p.goto(require('url').pathToFileURL(process.cwd()+'/assets/index.html').href)
- await p.evaluate(()=>localStorage.city=JSON.stringify(['paper-house-01','fire-truck-01','树','车'].map((type,i)=>({type,x:i*6-8,z:i%2*4,q:0}))))
+ await p.evaluate(()=>localStorage['world.test']=JSON.stringify(['paper-house-01','fire-truck-01','树','车'].map((type,i)=>({type,x:i*6-8,z:i%2*4,q:0}))))
  const click=id=>p.click('#'+id)
- await click('enter');await click('raceOpen');await click('roll')
+ await p.evaluate(()=>{localStorage.worldIndex=JSON.stringify([{id:'test',name:'Test'}])});await p.reload();await p.click('article button');await click('raceOpen');await click('roll')
  await p.screenshot({path:'../race.png'})
  await p.evaluate(()=>{let t=window.setTimeout;window.setTimeout=(f,n)=>t(f,0);Math.random=()=>.99})
  for(let i=0;i<15;i++){
@@ -21,7 +21,8 @@ try{
  await click('raceOpen');await click('editRoute');await p.waitForTimeout(250)
  for(let i=0;i<8;i++)await p.mouse.click(480+(i-3.5)*3*540/33.4,270)
  await click('finishRoute');await click('roll')
- assert.equal(await p.evaluate(()=>JSON.parse(localStorage.racePath).length),8)
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage[routeKey]).length),8)
  assert.deepEqual(errors,[]);console.log('PASS')
 }finally{await browser.close()}
 })()
+
