@@ -224,7 +224,7 @@ function initTown(){library=[paperItem,fireItem,...library]
  let b=button(tray,t,()=>pageCat(i),'cat'+i);b.className=i===cat?'on':'tab'
  }
  function pageCat(i){cat=i;sub=0;page()}
- button(tray,'更多 ▴',more,'moreKit')
+ button(tray,'模型图鉴',()=>openGallery(),'moreKit')
  const list=sub===0?sets[cat]:cat===0?joints.map(j=>streets[sub-1]+j):[null,houses,traffic,fixtures][sub]
  if(cat<3){
  const max=7

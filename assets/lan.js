@@ -79,7 +79,7 @@ function hostTick(){
  try{
  const ops=JSON.parse(match[4])
  const next=validateOps(ops)&&applyChanges(city,ops)
- if(!next||new Blob([bundle(next)]).size>1800000)note='conflict'
+ if(running||!next||new Blob([bundle(next)]).size>1800000)note='conflict'
  else{lanRender(next);storeList(cityKey,city);publish()}
  }catch{note='conflict'}
  roomCall('ack '+match[2]+' '+note)
@@ -128,7 +128,7 @@ function activateRoom(){
  past.length=0
  window.lanCommit=()=>{tagItems(city);if(online==='host')publish();else badgeRoom('同步中…')}
  tick=setInterval(()=>{
- if(action||busyTouch||shade.children.length&&!$('lanPanel'))return
+ if(!running&&(action||busyTouch||shade.children.length&&!$('lanPanel')))return
  if(online==='host')hostTick();else guestTick()
  },300)
 }
@@ -138,7 +138,7 @@ function roomDialog(){
  explain(pane,online==='host'?roomInfo:'修改保存在房主设备，请等同步完成再退出。')
  button(pane,'继续搭建',dismiss)
  button(pane,online==='host'?'结束共建':'退出房间',async()=>{
- if(!visiting&&!confirm('结束房间？请先确认伙伴已同步完成。'))return
+ if(running&&!visiting)return say('请先停止探索');if(!visiting&&!confirm('结束房间？请先确认伙伴已同步完成。'))return
  if(visiting&&(sent||diffItems(baseState,city).length)&&!confirm('还有修改未同步，仍要离开吗？'))return
  clearInterval(tick);roomCall('stop');dismiss()
  if(visiting)return navigateTo('')

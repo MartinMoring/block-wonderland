@@ -13,7 +13,7 @@ public final class Room implements Closeable {
  static final int PORT=37429, LIMIT=2000000;
  static final SecureRandom RAND=new SecureRandom();
  static final class Peer {
-   long seen,ack; String patch="",notice="";
+   int slot; String pose="-"; long seen,ack; String patch="",notice="";
  }
  final Map<String,Peer> peers=new LinkedHashMap<>();
  final ThreadPoolExecutor pool=new ThreadPoolExecutor(3,4,10,TimeUnit.SECONDS,new ArrayBlockingQueue<Runnable>(6));
@@ -23,6 +23,22 @@ public final class Room implements Closeable {
  volatile long serial=0,revision=0;
  volatile ServerSocket server;
  String snapshot="";
+ volatile boolean exploring;
+ volatile String pose="-", team="0";
+ synchronized String positions(int me){
+   StringBuilder out=new StringBuilder(exploring?"1":"0");
+   out.append(" ").append(me).append(" 0:").append(pose);
+   for(Peer p:peers.values())out.append(" ").append(p.slot).append(":").append(p.pose);
+   return out.toString();
+ }
+ synchronized String presence(String msg){
+   String[] a=msg.split(" ",3);
+   if(a.length!=3||a[2].length()>180||!a[2].matches("[-0-9.,]+"))return "0";
+   Peer p=peers.get(a[1]);
+   if(p==null)return "0";
+   p.pose=exploring?a[2]:"-";
+   return positions(p.slot);
+ }
  SecretKeySpec key;
  static String local() throws Exception {
    String alt=null;
@@ -78,12 +94,13 @@ public final class Room implements Closeable {
    if(p!=null&&!p.patch.isEmpty()){p.ack=Long.parseLong(p.patch.split(" ",2)[0]);p.patch="";p.notice=note;}
  }
  synchronized String receive(String request){
+   if(request.startsWith("POS "))return presence(request);
    String[] a=request.split(" ",4);
    if(a.length!=4||!a[0].matches("[a-f0-9-]{36}"))return "BAD";
    long rev=Long.parseLong(a[1]),seq=Long.parseLong(a[2]);
    prune();Peer p=peers.get(a[0]);
    if(seq<0){peers.remove(a[0]);return "BYE";}
-   if(p==null){if(peers.size()>=2)return "FULL";p=new Peer();peers.put(a[0],p);}
+   if(p==null){if(peers.size()>=2)return "FULL";p=new Peer();p.slot=1;for(Peer other:peers.values())if(other.slot==1)p.slot=2;peers.put(a[0],p);}
    p.seen=System.nanoTime();
    if(seq>p.ack&&!a[3].isEmpty()&&p.patch.isEmpty())p.patch=seq+" "+a[3];
    return "OK "+(1+peers.size())+" "+p.ack+" "+revision+" "+(p.notice.isEmpty()?"-":p.notice)+" "+(rev==revision?"":snapshot);
@@ -119,16 +136,22 @@ public final class Room implements Closeable {
      try{
        if(!ip.matches("[0-9.]{7,15}")||!InetAddress.getByName(ip).isSiteLocalAddress())throw new IOException();
        secret(code);
+       long next=0;
        while(!closed){
          try{
-           if(answer.isEmpty()){
+           if(answer.isEmpty() && System.nanoTime()>=next){
+             next=System.nanoTime()+400000000L;
              String result=exchange(ip,id+" "+revision+" "+serial+" "+outgoing);
              if(result.equals("FULL")){state="FULL";return;}
              if(!result.startsWith("OK "))throw new IOException();
              answer=result;state="JOINED";
            }
+           if(state.equals("JOINED")){
+             team=exchange(ip,"POS "+id+" "+pose);
+             exploring=team.startsWith("1");
+           }
          }catch(Exception e){state="OFFLINE";}
-         try{Thread.sleep(420);}catch(InterruptedException e){break;}
+         try{Thread.sleep(exploring?110:360);}catch(InterruptedException e){break;}
        }
        try{exchange(ip,id+" 0 -1 ");}catch(Exception ignored){}
      }catch(Exception e){state="INVALID";}
@@ -137,6 +160,15 @@ public final class Room implements Closeable {
  public synchronized String command(String input){
    String[] args=input.split(" ",3);
    switch(args[0]){
+     case "explore":
+       if(state.equals("HOST")){
+         exploring=args[1].equals("1");
+         pose="-";for(Peer p:peers.values())p.pose="-";
+       }
+       break;
+     case "pose":
+       pose=args[1];
+       return state.equals("HOST")?positions(0):team;
      case "status":return state+" "+info;
      case "poll":return poll();
      case "push":publish(input.substring(5));break;

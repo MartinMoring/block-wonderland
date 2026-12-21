@@ -50,7 +50,7 @@ function installWalk(){
  window.addEventListener('keydown',e=>{
  if(!active)return
  if(e.code==='Escape'){exit();return}
- keys.add(e.code)
+ if(e.code==='Space')adventure.hop();keys.add(e.code)
  })
  window.addEventListener('keyup',e=>keys.delete(e.code))
  function blocked(x,z){
@@ -64,6 +64,7 @@ function installWalk(){
  }}
  }
  function setFlight(on){
+ adventure.resetMotion()
  clear()
  if(!on){
  const pos=free(eye.position.x,eye.position.z)
@@ -73,7 +74,8 @@ function installWalk(){
  flight=on;hud.classList.toggle('flying',on);fly.textContent=on?'落地':'飞行'
  }
  function spawn(){
- const x=clamp(focus.x,-bound,bound),z=clamp(focus.z+Math.min(12,span*.2),-bound,bound)
+ adventure.dismount()
+ const x=clamp(focus.x+(online?adventure.who*2.3:0),-bound,bound),z=clamp(focus.z+Math.min(12,span*.2),-bound,bound)
  const safe=(X,Z)=>!blocked(X,Z)&&!city.some(v=>altitude(v)<height&&Math.abs(v.x-X)<2.25&&Math.abs(v.z-Z)<2.25&&(roadKind(v.type)||v.type==='水'||!tiles.includes(v.type)))
 let start=[x,z]
 outer:for(const dz of [0,3,-3,6,-6])for(const dx of [0,3,-3,5,-5,8,-8]){
@@ -108,7 +110,7 @@ eye.position.set(start[0],height,start[1]);setFlight(false)
  }
  function exit(){
  if(!active)return
- active=false;clear();document.body.classList.remove('walking');toggle.textContent='第一人称'
+ adventure.dismount();followSky(null);active=false;clear();document.body.classList.remove('walking');toggle.textContent='第一人称'
  gridState.forEach(([p,visible])=>p.visible=visible);s.fog=oldFog;awake()
  }
  $('runWorld').addEventListener('click',()=>{if(!running)exit()})
@@ -133,12 +135,207 @@ eye.position.set(start[0],height,start[1]);setFlight(false)
  }
  eye.rotation.set(pitch,yaw,0,'YXZ')
  if(eye.aspect!==innerWidth/innerHeight){eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix()}
- r.render(s,eye)
+ const camera=adventure.update(dt,x,z);followSky(camera);r.render(s,camera)
  map.drawImage(base,0,0);map.save();map.translate(110+pos.x*206/span,110+pos.z*206/span);map.rotate(-yaw)
  map.fillStyle='#d13224';map.strokeStyle='white';map.lineWidth=3;map.beginPath()
  map.moveTo(0,-15);map.lineTo(10,11);map.lineTo(0,7);map.lineTo(-10,11);map.closePath();map.fill();map.stroke();map.restore()
  return true
  }
+function walkExtras(){
+ const chase=eye.clone(),parked=new Set(),held=new Set(),avatars=new Map(),occupied=new Set()
+ let riding=-1,heading=0,velocity=0,grounded=true,target=-1,routeTime=0,who=0,lastState='',trainRoute=null
+ let jump=button(actions,'跳跃',hop,'jump20')
+ const use=button(hud,'互动',interact,'use20')
+ const special=button(actions,'鸣笛',()=>{chime(riding>=0&&city[riding].type==='火车'?185:335);setTimeout(()=>chime(470),180)},'honk20')
+ const list=button(hud,'选车',vehicleMenu,'rideList')
+ const spray=new T.Group();s.add(spray);spray.visible=false
+ for(let j=0;j<26;j++)mesh(new T.SphereGeometry(.105,6,5),0x45c8ff,0,0,0,spray)
+ let waterUntil=0
+ button(actions,'喷水',()=>{waterUntil=performance.now()+2100;chime(840)},'spray20')
+ const message=button(hud,'挥手',()=>{bounce();chime(680)},'wave20')
+ let waved=0
+ function bounce(){waved=performance.now()+1300}
+ function hop(){
+ if(!active||flight||riding>=0||!grounded)return
+ grounded=false;velocity=6.6;chime(345)
+ }
+ function resetMotion(){velocity=0;grounded=true;seated=false}
+ function floorAt(x,z,y){
+ let ground=height
+ for(let i=0;i<city.length;i++){
+ const v=city[i]
+ if(!tiles.includes(v.type)||!altitude(v))continue
+ const half=2*(v.scale||1),level=altitude(v)+height
+ if(Math.abs(x-v.x)<half&&Math.abs(z-v.z)<half&&level<=y+.35)ground=Math.max(ground,level)
+ }
+ return ground
+ }
+ function canDrive(i){const v=city[i];return v&&drivable.has(v.type)&&!v.locked&&!v.group&&!occupied.has(i)}
+ function vehicleMenu(){
+ shade.innerHTML='<section id="rideChooser"><h3>选一辆车，直接出发</h3><article></article></section>'
+ const a=shade.firstChild
+ city.forEach((v,i)=>{if(canDrive(i))button(a.querySelector('article'),(v.type===fireID?'消防车':v.type)+' · '+(i+1),()=>{shade.replaceChildren();board(i)},'drive'+i)})
+ if(!a.querySelector('article').children.length)a.querySelector('h3').textContent='请先在世界里放入可驾驶的车辆'
+ button(a,'取消',()=>shade.replaceChildren())
+ }
+ function board(i){
+ if(!canDrive(i))return
+ const t=city[i].type,g=units[i]
+ if(t==='火车'){
+ trainRoute=window.railPaths?.get(i)
+ if(!trainRoute){say('请把火车放到至少两格相连的铁路上');return}
+ const n=trainRoute.chain.length-1
+ let min=Infinity
+ for(let k=0;k<=n;k++){
+ const pt=trainRoute.chain[k],dist=Math.hypot(pt.x-g.position.x,pt.z-g.position.z)
+ if(dist<min){min=dist;routeTime=(k-trainRoute.start+2*n)/.68}
+ }
+ const first=trainRoute.chain[0],end=trainRoute.chain[n]
+ if(n>2&&Math.hypot(first.x-end.x,first.z-end.z)===4)routeTime-=(2*n-(n+1))/.68
+ }
+ hud.classList.toggle('fire20',t===fireID);clear();riding=i;parked.delete(i);flight=false;resetMotion()
+ heading=g.rotation.y+(t===fireID?Math.PI/2:0)
+ yaw=heading+Math.PI;pitch=-.23
+ hud.classList.add('driving');hud.classList.toggle('flying',t==='飞机')
+ speed.textContent=fast?'慢速':'加速';use.textContent=t==='飞机'?'下飞机':'下车';use.hidden=false
+ $('walkHint').textContent=t==='火车'?'推摇杆沿轨道行驶':'左边转向和前进 · 右边转动镜头'
+ $('walkHint').style.visibility='visible';setTimeout(()=>$('walkHint').style.visibility='hidden',3200)
+ }
+ function dismount(){
+ if(riding<0)return
+ let g=units[riding],plane=city[riding].type==='飞机'
+ const x=g.position.x+Math.cos(heading)*2.5,z=g.position.z-Math.sin(heading)*2.5
+ parked.add(riding);riding=-1;spray.visible=false;waterUntil=0;hud.classList.remove('fire20');hud.classList.remove('driving');clear()
+ eye.position.set(clamp(x,-bound,bound),Math.max(height,g.position.y+height),clamp(z,-bound,bound))
+ setFlight(plane&&eye.position.y>height+1);speed.textContent=fast?'慢走':'快跑'
+ pitch=-.1;resetMotion();use.hidden=true
+ }
+ function interact(){
+ if(riding>=0){dismount();return}
+ if(target<0)return
+ if(canDrive(target)){board(target);return}
+ const t=city[target].type,g=units[target]
+ if(t==='路灯'||t==='红绿灯'){g.visible=!g.visible;chime(510)}
+ else if(t==='人'||t==='小狗'){bounce();chime(760);g.rotation.y+=Math.PI}
+ else if(t==='长椅'){eye.position.y=1.02;chime(420);seated=true}
+ else{chime(620);g.children.filter(p=>p.userData.behavior==='门').forEach(p=>p.position.x=Math.sign(p.position.x)*1.1);g.userData.openUntil=performance.now()+3000;say('欢迎来到'+(t===paperID?'儿童医院':t))}
+ }
+ let seated=false
+ function promptNearby(){
+ target=-1;let best=4.5
+ city.forEach((v,i)=>{
+ if(!canDrive(i)&&!['人','小狗','长椅','路灯','红绿灯',...houses,paperID].includes(v.type))return
+ const p=units[i].position,d=Math.hypot(p.x-eye.position.x,p.z-eye.position.z,p.y+1-eye.position.y)
+ if(d<best){best=d;target=i}
+ })
+ use.hidden=target<0
+ if(target>=0){
+ const t=city[target].type
+ use.textContent=canDrive(target)?'驾驶'+(t===fireID?'消防车':t):t==='人'||t==='小狗'?'打招呼':t==='长椅'?'坐一下':t==='路灯'||t==='红绿灯'?'开关灯':'拜访'
+ }
+ }
+ function update(dt,x,z){
+ if(riding<0){
+ promptNearby()
+ if(!flight){
+ if(x||z||!grounded)seated=false
+ if(!seated){
+ velocity-=15*dt
+ const floor=floorAt(eye.position.x,eye.position.z,eye.position.y)
+ eye.position.y+=velocity*dt
+ grounded=eye.position.y<=floor
+ if(grounded){eye.position.y=floor;velocity=0}
+ }
+ }
+ return eye
+ }
+ const g=units[riding],v=city[riding],plane=v.type==='飞机'
+ const dist=-z*dt*(fast?13:6)*(plane?1.5:1)
+ if(v.type==='火车'){
+ const n=trainRoute.chain.length-1,first=trainRoute.chain[0],end=trainRoute.chain[n]
+ const period=n>2&&Math.hypot(first.x-end.x,first.z-end.z)===4?n+1:2*n
+ routeTime=(routeTime+dist/2.72+period/.68)%(period/.68)
+ drive(g,trainRoute,routeTime,false);heading=g.rotation.y
+ }else{
+ heading-=x*dt*1.85
+ const X=clamp(g.position.x+Math.sin(heading)*dist,-bound,bound),Z=clamp(g.position.z+Math.cos(heading)*dist,-bound,bound)
+ if(plane||!blocked(X,Z)){g.position.x=X;g.position.z=Z}
+ g.rotation.y=heading-(v.type===fireID?Math.PI/2:0)
+ if(plane)g.position.y=clamp(g.position.y+dt*9*([...lift.values()].reduce((a,b)=>a+b,0)+Number(keys.has('KeyE'))-Number(keys.has('KeyQ'))),.12,140)
+ }
+ spray.visible=v.type===fireID&&performance.now()<waterUntil
+ if(spray.visible){
+ spray.position.copy(g.position);spray.rotation.y=heading
+ spray.children.forEach((p,i)=>{const f=(performance.now()*.0012+i/26)%1;p.position.set(.14*Math.sin(18*f+i),2.6+3.8*f-6.1*f*f,1+9*f)})
+ }
+ if(lookId==null){
+ const delta=heading+Math.PI-yaw
+ yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*6)
+ }
+ eye.position.copy(g.position);eye.position.y+=height
+ const length=(plane?9:6.5)*Math.max(.75,v.scale||1)
+ chase.aspect=eye.aspect;chase.updateProjectionMatrix()
+ chase.position.copy(eye.position).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.max(.12,-Math.sin(pitch)+.16),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(length))
+ chase.lookAt(eye.position);return chase
+ }
+ function avatar(id){
+ const group=model({type:'人',x:0,z:0,q:0})
+ const color=[0xe74735,0x207cca,0x36ad65][id]
+ group.children[0].material.color.setHex(color)
+ mesh(new T.CylinderGeometry(.44,.45,.18,18),color,0,1.95,0,group)
+ mesh(new T.ConeGeometry(.19,.3,6),color,0,2.49,0,group).rotation.z=Math.PI
+ s.add(group);avatars.set(id,group);return group
+ }
+ function removePeers(){
+ for(const g of avatars.values())dropGroup(g)
+ avatars.clear();occupied.clear()
+ }
+ function sendPose(){
+ const p=eye.position,g=units[riding]
+ const row=active?[p.x,p.y,p.z,yaw,riding,g?.position.x||0,g?.position.y||0,g?.position.z||0,g?.rotation.y||0,performance.now()<waved?1:0].map(v=>+v.toFixed(3)).join(','):'-'
+ const [live,slot,...others]=roomCall('pose '+row).split(' ')
+ if(slot==null)return
+ who=Number(slot)
+ if(visiting&&running!==(live==='1')){
+ if(action||sent||busyTouch&&!running)return
+ shade.replaceChildren();$('runWorld').click()
+ }
+ if(!running)return
+ const seen=new Set();occupied.clear()
+ for(let pair of others){
+ const [n,values]=pair.split(':'),id=Number(n)
+ if(id===who||values==='-')continue
+ const v=values.split(',').map(Number)
+ if(v.length!==10||!v.every(Number.isFinite))continue
+ const [X,Y,Z,dir,i,gx,gy,gz,rot,wave]=v
+ seen.add(id)
+ const obj=avatars.get(id)||avatar(id)
+ obj.visible=i<0;obj.position.set(X,Y-height+(wave?.32:0),Z)
+ obj.rotation.y=dir+Math.PI;obj.scale.setScalar(wave?1.24:1)
+ if(i>=0&&units[i]&&drivable.has(city[i].type)){
+ if(i===riding&&id>who)continue
+ if(i===riding){dismount();say('这辆车已有驾驶员')}
+ if(!occupied.has(i)){
+ occupied.add(i);units[i].position.set(gx,gy,gz);units[i].rotation.y=rot;parked.add(i)
+ }
+ }
+ }
+ for(let [id,g] of avatars)if(!seen.has(id)){dropGroup(g);avatars.delete(id)}
+ }
+ setInterval(()=>{if(online)sendPose()},130)
+ $('runWorld').addEventListener('click',()=>{
+ if(online==='host')roomCall('explore '+Number(running))
+ if(running&&online&&!active)enter()
+ if(!running){
+ if($('rideChooser'))shade.replaceChildren()
+ removePeers();parked.clear()
+ units.forEach(g=>{g.visible=true;g.userData.openUntil=0})
+ }
+ })
+ return {update,hop,board,resetMotion,dismount,removePeers,controlled:i=>i===riding||parked.has(i)||occupied.has(i),get vehicle(){return riding},get who(){return who}}
+}
+
+ window.adventure=walkExtras()
  const prior=window.previewFrame
  window.previewFrame=()=>render()||prior()
 }

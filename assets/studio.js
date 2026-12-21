@@ -21,7 +21,7 @@ function chime(n=520){
 }
 document.addEventListener('click',e=>{if(e.target.closest('button'))chime()},true)
 function guide(){
- shade.innerHTML='<section id="guide"><h3>一起造个小镇</h3><p>① 从下方拖入小车、小人或房子。</p><p>② 点模型，用左边的箭头移动，点工具箱复制或组合。</p><p>③ 点画笔，拖一条路。点运行，看看小镇动起来！</p><p>想造新积木？点搭建，再点造积木。</p></section>'
+ shade.innerHTML='<section id="guide"><h3>一起造个小镇</h3><p>① 从下方拖入小车、小人或房子。</p><p>② 点模型，用左边的箭头移动，点工具箱复制或组合。</p><p>③ 点画笔，拖一条路。点运行，再点第一人称。左手走路，右手转头，点选车驾驶！</p><p>想造新积木？点搭建，再点造积木。</p></section>'
  const panel=shade.firstChild
  button(panel,sound?'关闭音效':'打开音效',e=>{sound=!sound;localStorage.music=sound?'on':'off';e.target.textContent=sound?'关闭音效':'打开音效';chime()})
  button(panel,'知道了',()=>shade.replaceChildren()).className='on'
@@ -169,12 +169,12 @@ function studio(){
  night=!night;s.background=new T.Color(night?0x172856:0xb5e7ff)
  sun.intensity=night?.18:.58
  s.children.filter(n=>n.isHemisphereLight).forEach(n=>n.intensity=night?.31:.67)
- terrain.material.color.setHex(night?0x528595:0x98cf72)
+ window.setWorldSky?.(night);terrain.material.color.setHex(night?0x528595:0x98cf72)
  })
  const terrain=land.children[0]
  let routes=new Map()
  const run=add('runWorld','▶ 运行',()=>{
- running=!running;if(running)routes=roadRoutes();mark(-1);clockStart=performance.now()
+ running=!running;if(running)routes=roadRoutes();window.railPaths=routes;mark(-1);clockStart=performance.now()
  document.body.classList.toggle('live',running)
  run.textContent=running?'■ 停止':'▶ 运行'
  if(!running)units.forEach((g,i)=>{locate(g,city[i]);moveParts(g,city[i].type,0,true);g.children.forEach(p=>{if(p.userData.savedLight){p.material.emissive.copy(p.userData.savedLight);delete p.userData.savedLight}})})
@@ -186,6 +186,7 @@ function studio(){
  let t=Math.max(0,now-clockStart)/1000
  units.forEach((g,i)=>{
  const v=city[i],type=v.type
+ if(window.adventure?.controlled(i))return
  if(!v.locked)moveParts(g,type,t);if(['热气球','直升机','小狗'].includes(type)&&!v.locked&&!v.group)g.position.y=altitude(v)+.105+(type==='小狗'?.22:.65)*Math.abs(Math.sin(t*(type==='小狗'?5:1.3)));let d=type==='人'?1.7:type==='云'?3:type==='飞机'?9:['车',fireID,'宇宙车','船'].includes(type)?5:0
  if(routes.has(i))drive(g,routes.get(i),t*(type==='人'?.45:type==='火车'?1.4:1),type===fireID)
  else if(d&&!v.locked&&!v.group){
@@ -255,7 +256,7 @@ function moveParts(g,type,t,reset=false){
  if(!code)continue
  const start=p.userData.original??={x:p.position.x,y:p.position.y,z:p.rotation.z,ry:p.rotation.y,light:p.material.emissive.getHex()}
  if(reset){p.position.x=start.x;p.position.y=start.y;p.rotation.z=start.z;p.rotation.y=start.ry;p.material.emissive.setHex(start.light);continue}
- if(code==='门')p.position.x=start.x*(1+1.65*Math.max(0,Math.sin(t*1.2)))
+ if(code==='门')p.position.x=start.x*(1+1.65*(g.userData.openUntil>performance.now()?1:Math.max(0,Math.sin(t*1.2))))
  if(code==='窗')p.material.emissive.setRGB(.34,.2,.02).multiplyScalar(.5+.5*Math.sin(t*1.6+start.x))
  if(code==='灯')p.material.emissive.copy(p.material.color).multiplyScalar(.6+.6*Math.sin(t*(type==='灯塔'?2:9)+start.x*4))
  if(code==='叶片')p.rotation.z=start.z+t*1.3
