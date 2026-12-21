@@ -44,7 +44,7 @@ function model(item){
  let group=new T.Group()
  const box=(w,h,d,color,x,y,z)=>mesh(new RoundedBoxGeometry(w,h,d,1,Math.min(.09,h/4)),color,x,y,z,group)
  const ball=(rad,col,x,y,z)=>mesh(new T.SphereGeometry(rad,14,10),col,x,y,z,group)
- switch(item.type){case '草地':case '小花草地':lawn(group,item.type==='小花草地');break;case fireID:fireTruck(group);break;case paperID:paperHouse(group);break
+ if(!townKit(item.type,group,box,ball))switch(item.type){case '草地':case '小花草地':lawn(group,item.type==='小花草地');break;case fireID:fireTruck(group);break;case paperID:paperHouse(group);break
  case '十字路口': case '斑马线': case '灯控斑马线':{
  let cross=item.type==='十字路口'
  box(4,.08,4,0x525f71,0,.04,0)
@@ -207,14 +207,31 @@ function initTown(){library=[paperItem,fireItem,...library]
  remember();raise(altitude(city[selected])+dir)
  },dir>0?'upBtn':'downBtn')
  const sets=[['公路','十字路口','灯控斑马线','红绿灯','斑马线','人行道'],['水','船','树','人','车','草地','小花草地'],['飞机','云','彩虹','太阳','宇宙车']]
- let cat=0
+ let cat=0,sub=0
+ const groups=[['路网',...streets],['城镇','建筑','交通','公园'],['天空宇宙']]
+ sets[0]=['公路','十字路口','灯控斑马线','红绿灯','斑马线','人行道']
+ function more(){
+ shade.innerHTML='<section><h3>模型分类</h3></section>'
+ for(const [i,list] of groups.entries()){
+ let row=document.createElement('div');shade.firstChild.append(row)
+ list.forEach((label,j)=>button(row,label,()=>{cat=i;sub=j;shade.replaceChildren();page()},'kit'+i+'_'+j))
+ }
+ button(shade.firstChild,'取消',()=>shade.replaceChildren())
+ }
  function page(n=0){
  tray.replaceChildren();choice=null
  for(let [i,t] of ['道路','城镇','天空宇宙','作品库'].entries()){
  let b=button(tray,t,()=>pageCat(i),'cat'+i);b.className=i===cat?'on':'tab'
  }
- function pageCat(i){cat=i;page()}
- if(cat<3)for(let t of sets[cat])bind(button(tray,t),t)
+ function pageCat(i){cat=i;sub=0;page()}
+ button(tray,'更多 ▴',more,'moreKit')
+ const list=sub===0?sets[cat]:cat===0?joints.map(j=>streets[sub-1]+j):[null,houses,traffic,fixtures][sub]
+ if(cat<3){
+ const max=7
+ if(list.length>max)button(tray,'‹',()=>page(n?0:1),'kitPrev')
+ for(let t of list.slice(n*max,n*max+max))bind(button(tray,t),t)
+ if(list.length>max)button(tray,'›',()=>page(n?0:1),'kitNext')
+ }
  else{
  if(!library.length)button(tray,'回搭建保存作品',switchMode)
  if(library.length>4)button(tray,'‹',()=>page((n+Math.ceil(library.length/4)-1)%Math.ceil(library.length/4)))
@@ -227,7 +244,7 @@ function initTown(){library=[paperItem,fireItem,...library]
  view.onclick=()=>{
  angle=.52;tilt=.64
  const top=Math.max(0,...city.map(altitude))
- focus.set(0,top/2,0);zoom=14/(14+top*.46);orbit()
+ focus.set(0,top/2,0);zoom=activeWorld.template!=null?.65:14/(14+top*.46);orbit()
  };view.onclick()
  el.onpointerdown=e=>begin(e);el.onpointermove=el.onpointerup=el.onpointercancel=null
  window.addEventListener('pointermove',motion);window.addEventListener('pointerup',finish);window.addEventListener('pointercancel',finish)

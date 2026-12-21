@@ -25,7 +25,7 @@ function startRace(){
  cars[1].traverse(p=>{if(p.material&&p.material.color.getHex()===0xf14037)p.material.color.setHex(0x2678ef)})
  cars.forEach(g=>scene.add(g))
  const effects={boost:['+2',0x2489ce,'前进两格',2],rescue:['+3',0x1889ad,'前进三格',3],back:['−2',0xe36a48,'后退两格',-2],again:['再摇',0xf4af25,'再摇一次'],double:['×2',0x905fcc,'下次步数翻倍'],stop:['暂停',0xcc547b,'下轮休息']}
- const rules={ [fireID]:['消防车','rescue'],[paperID]:['儿童医院','boost'],'红绿灯':['红绿灯','stop'],'十字路口':['路口','stop'],'灯控斑马线':['斑马线','stop'],'小花草地':['花园','again'],'车':['小汽车','double'],'水':['水塘','back'],'树':['大树','boost'],'船':['小船','boost']}
+ const rules={ '医院':['医院','boost'],'学校':['学校','again'],'车站':['车站','double'],'消防站':['消防站','rescue'],'风车':['风车','again'],'商场':['商场','boost'],'警局':['警局','boost'],[fireID]:['消防车','rescue'],[paperID]:['儿童医院','boost'],'红绿灯':['红绿灯','stop'],'十字路口':['路口','stop'],'灯控斑马线':['斑马线','stop'],'小花草地':['花园','again'],'车':['小汽车','double'],'水':['水塘','back'],'树':['大树','boost'],'船':['小船','boost']}
  const point=([x,z])=>new T.Vector3((x-3.5)*3,.26,(z-3.5)*3)
  function ring(){
  const path=[]

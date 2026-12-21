@@ -34,6 +34,7 @@ function picker(){
  card.append(name,document.createElement('br'),count+' 个模型')
  }}
  button(pane,'＋ 新建世界',create,'createWorld')
+ if(catalog.length)button(pane,'世界模板',()=>templates(pane,render,open),'templates')
  }
  function open(entry){sessionStorage.worldId=entry.id;navigateTo('#town')}
  function create(){
@@ -47,7 +48,7 @@ function picker(){
  if(indexWrite([...catalog,entry]))open(entry)
  }
  input.onkeydown=e=>{if(e.key==='Enter')submit()}
- button(pane,'取消',render);button(pane,'创建并进入',submit,'confirmWorld')
+ button(pane,'世界模板',()=>templates(pane,render,open),'templates');button(pane,'取消',render);button(pane,'创建并进入',submit,'confirmWorld')
  input.focus();input.select()
  }
  render()

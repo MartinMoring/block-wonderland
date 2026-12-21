@@ -127,8 +127,8 @@ function studio(){
  if(brush){brush='';$('paint').textContent='画笔';return}
  shade.innerHTML='<section><h3>拖动铺设</h3><div></div><p>点击同一位置会替换原地块</p></section>'
  const a=shade.firstChild
- for(let t of [...tiles,'沙地','雪地','石板'])button(a.firstElementChild.nextElementSibling,t,()=>{
- brush=t;choice=null;multi=false;$('multi').className='';mark(-1);$('paint').textContent='结束 · '+t;shade.replaceChildren()
+ for(let t of [...streets,...tiles.filter(v=>!streetMap.has(v)&&v!=='公路')])button(a.firstElementChild.nextElementSibling,t,()=>{
+ brush=streets.includes(t)?t+'直道':t;choice=null;multi=false;$('multi').className='';mark(-1);$('paint').textContent='结束 · '+t;shade.replaceChildren()
  })
  button(a,'笔宽 '+(radius?3:1),e=>{radius=radius?0:1;e.target.textContent='笔宽 '+(radius?3:1)})
  button(a,'取消',()=>shade.replaceChildren())
@@ -162,7 +162,9 @@ function studio(){
  remember();stroke={id:e.pointerId,keys:new Set()};el.setPointerCapture(e.pointerId);trace(e);return true
  }
  el.onpointermove=e=>{if(stroke?.id===e.pointerId)trace(e)}
- el.onpointerup=el.onpointercancel=e=>{if(stroke?.id===e.pointerId){stroke=null;commit();chime(380)}}
+ el.onpointerup=el.onpointercancel=e=>{if(stroke?.id===e.pointerId){
+ for(const v of connectRoads(city,stroke.keys)){const i=city.indexOf(v);dropGroup(units[i]);units[i]=model(v);s.add(units[i])}
+ stroke=null;commit();chime(380)}}
  add('sunset','昼夜',()=>{
  night=!night;s.background=new T.Color(night?0x172856:0xb5e7ff)
  sun.intensity=night?.18:.58
@@ -175,23 +177,23 @@ function studio(){
  running=!running;if(running)routes=roadRoutes();mark(-1);clockStart=performance.now()
  document.body.classList.toggle('live',running)
  run.textContent=running?'■ 停止':'▶ 运行'
- if(!running)units.forEach((g,i)=>{locate(g,city[i]);g.children.forEach(p=>{if(p.userData.savedLight){p.material.emissive.copy(p.userData.savedLight);delete p.userData.savedLight}})})
+ if(!running)units.forEach((g,i)=>{locate(g,city[i]);moveParts(g,city[i].type,0,true);g.children.forEach(p=>{if(p.userData.savedLight){p.material.emissive.copy(p.userData.savedLight);delete p.userData.savedLight}})})
  })
  add('helpKid','？',guide)
  function animate(now){
  requestAnimationFrame(animate)
  if(!running||document.hidden)return
- let t=(now-clockStart)/1000
+ let t=Math.max(0,now-clockStart)/1000
  units.forEach((g,i)=>{
  const v=city[i],type=v.type
- let d=type==='人'?1.7:type==='云'?3:type==='飞机'?9:['车',fireID,'宇宙车','船'].includes(type)?5:0
- if(routes.has(i))drive(g,routes.get(i),t,type===fireID)
+ if(!v.locked)moveParts(g,type,t);if(['热气球','直升机','小狗'].includes(type)&&!v.locked&&!v.group)g.position.y=altitude(v)+.105+(type==='小狗'?.22:.65)*Math.abs(Math.sin(t*(type==='小狗'?5:1.3)));let d=type==='人'?1.7:type==='云'?3:type==='飞机'?9:['车',fireID,'宇宙车','船'].includes(type)?5:0
+ if(routes.has(i))drive(g,routes.get(i),t*(type==='人'?.45:type==='火车'?1.4:1),type===fireID)
  else if(d&&!v.locked&&!v.group){
  const a=g.rotation.y+(type===fireID?Math.PI/2:0),u=d*Math.sin(t*(type==='人'?.78:.49))
  g.position.x=bounded(v.x+Math.sin(a)*u);g.position.z=bounded(v.z+Math.cos(a)*u)
  if(type==='人'||type==='船')g.position.y=altitude(v)+.105+.15*Math.abs(Math.sin(t*(type==='人'?7:2)))
  }
- if(!v.locked&&(type===paperID||type===fireID||typeof type==='number'))for(let p of g.children){
+ if(!v.locked&&(type===paperID||type==='医院'||type===fireID||typeof type==='number'))for(let p of g.children){
  const mat=p.material
  if(!mat.emissive||!mat.color||mat.color.b<.6&&mat.color.r<.8)continue
  if(!p.userData.savedLight)p.userData.savedLight=mat.emissive.clone()
@@ -205,11 +207,12 @@ function studio(){
 }
 function roadRoutes(){
  const paths=new Map(),roads=new Map()
- for(const v of city)if(['公路','十字路口','斑马线','灯控斑马线'].includes(v.type)&&altitude(v)===0)roads.set([v.x,v.z].join(),v)
+ for(const v of city)if(roadKind(v.type)&&altitude(v)===0)roads.set([v.x,v.z].join(),v)
  city.forEach((v,i)=>{
- if(!['车',fireID].includes(v.type)||altitude(v)>0||v.locked||v.group)return
+ if(!['车',fireID,'火车','校车','公交车','救护车','警车','自行车','人','小狗'].includes(v.type)||altitude(v)>0||v.locked||v.group)return
  const start=roads.get([Math.round(v.x/4)*4,Math.round(v.z/4)*4].join())
- if(!start)return
+ const allowed=v.type==='火车'?['铁路']:v.type==='自行车'?['骑行道','小路']:['小狗','人'].includes(v.type)?['小路','石板路','跑道']:['高速','公路']
+ if(!start||!allowed.includes(roadKind(start.type)))return
  const chain=[start],seen=new Set(chain)
  function extend(left){
  while(true){
@@ -217,7 +220,7 @@ function roadRoutes(){
  let found
  for(const [dx,dz] of [[0,4],[4,0],[0,-4],[-4,0]]){
  const next=roads.get([a.x+dx,a.z+dz].join())
- if(next&&!seen.has(next)){found=next;break}
+ if(next&&roadKind(next.type)===roadKind(a.type)&&!seen.has(next)){found=next;break}
  }
  if(!found)break
  if(left)chain.unshift(found);else chain.push(found)
@@ -230,8 +233,34 @@ function roadRoutes(){
 }
 function drive(g,route,t,fire){
  const {chain,start}=route,n=chain.length-1
- let phase=(start+t*.68)%(2*n),back=phase>=n,u=back?2*n-phase:phase
- let j=Math.min(n-1,Math.floor(u)),a=chain[j],b=chain[j+1]
- g.position.x=a.x+(u-j)*(b.x-a.x);g.position.z=a.z+(u-j)*(b.z-a.z)
- g.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)+(back?Math.PI:0)-(fire?Math.PI/2:0)
+ const loop=n>2&&Math.abs(chain[0].x-chain[n].x)+Math.abs(chain[0].z-chain[n].z)===4;let phase=(start+t*.68)%(loop?n+1:2*n),back=!loop&&phase>=n,u=back?2*n-phase:phase
+ const mid=Math.round(u)%chain.length,p=chain[mid]
+ const prev=chain[(mid+n)%chain.length],next=chain[(mid+1)%chain.length]
+ const f=u-Math.round(u)+.5
+ let dx,dz
+ if((loop||mid>0&&mid<n)&&prev.x!==next.x&&prev.z!==next.z){
+ const a=Math.cos(f*Math.PI/2),b=Math.sin(f*Math.PI/2)
+ for(let axis of ['x','z'])g.position[axis]=p[axis]+(prev[axis]-p[axis])*(1-b)*.5+(next[axis]-p[axis])*(1-a)*.5
+ dx=(p.x-prev.x)*a+(next.x-p.x)*b;dz=(p.z-prev.z)*a+(next.z-p.z)*b
+ }else{
+ const j=Math.min(loop?n:n-1,Math.floor(u)),a=chain[j],b=chain[(j+1)%chain.length]
+ dx=b.x-a.x;dz=b.z-a.z
+ g.position.x=a.x+(u-j)*dx;g.position.z=a.z+(u-j)*dz
+ }
+ g.rotation.y=Math.atan2(dx,dz)+(back?Math.PI:0)-(fire?Math.PI/2:0)
 }
+function moveParts(g,type,t,reset=false){
+ for(let p of g.children){
+ const code=p.userData.behavior
+ if(!code)continue
+ const start=p.userData.original??={x:p.position.x,y:p.position.y,z:p.rotation.z,ry:p.rotation.y,light:p.material.emissive.getHex()}
+ if(reset){p.position.x=start.x;p.position.y=start.y;p.rotation.z=start.z;p.rotation.y=start.ry;p.material.emissive.setHex(start.light);continue}
+ if(code==='门')p.position.x=start.x*(1+1.65*Math.max(0,Math.sin(t*1.2)))
+ if(code==='窗')p.material.emissive.setRGB(.34,.2,.02).multiplyScalar(.5+.5*Math.sin(t*1.6+start.x))
+ if(code==='灯')p.material.emissive.copy(p.material.color).multiplyScalar(.6+.6*Math.sin(t*(type==='灯塔'?2:9)+start.x*4))
+ if(code==='叶片')p.rotation.z=start.z+t*1.3
+ if(code==='旋翼')p.rotation.y=t*17
+ if(code==='水珠'){p.position.y=start.y+.78*Math.abs(Math.sin(t*2.8+start.x));p.position.x=start.x*(1+.5*Math.cos(t*2.8))}
+ }
+}
+
