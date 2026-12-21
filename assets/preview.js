@@ -16,7 +16,7 @@ function showComposite(){
  ctx.fillStyle=grad;ctx.fillRect(0,0,1500,900)
  for(let i=0;i<420;i++){let y=Math.random()*415;ctx.fillStyle='rgba(255,250,217,'+(1-y/420)+')';ctx.beginPath();ctx.arc(Math.random()*1500,y,Math.random()*1.8,0,7);ctx.fill()}
  stage.background=new T.CanvasTexture(bg)
- mesh(new RoundedBoxGeometry(64,1,64,2,.4),0x92cc71,0,-.5,0,stage)
+ mesh(new RoundedBoxGeometry(span,1,span,2,.4),0x92cc71,0,-.5,0,stage)
  let all=new T.Box3(),boxes=[],models=[]
  records.forEach((list,i)=>{
   let bounds=new T.Box3()
@@ -48,7 +48,7 @@ function showComposite(){
  }
  function exit(){
   composite=null;top.remove();bottom.remove();document.body.classList.remove('preview')
-  stage.traverse(p=>{if(p.isMesh){p.geometry.dispose();p.material.dispose()}})
+  stage.traverse(p=>{if(p.isMesh&&!p.userData.reusable){p.geometry.dispose();p.material.dispose()}})
   stage.background.dispose();light.shadow.map?.dispose();el.onpointerdown=old;el.onpointermove=el.onpointerup=el.onpointercancel=null
   el.removeEventListener('wheel',wheel);orbit()
  }

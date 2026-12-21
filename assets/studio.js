@@ -1,0 +1,237 @@
+let wake=0,lastDraw=0,speaker,sound=localStorage.music!=='off',running=false
+function awake(){wake=performance.now()+650}
+window.skipFrame=()=>{
+ const now=performance.now()
+ if(document.hidden||selecting)return true
+ if(world||running||composite||$('race')||document.body.classList.contains('paperShow')||now<wake)return false
+ if(now-lastDraw<250)return true
+ lastDraw=now;return false
+}
+for(let ev of ['pointerdown','pointermove','input','resize'])window.addEventListener(ev,awake,true)
+function chime(n=520){
+ if(!sound)return
+ try{
+ speaker??=new AudioContext()
+ if(speaker.state==='suspended')speaker.resume()
+ const o=speaker.createOscillator(),gain=speaker.createGain(),t=speaker.currentTime
+ o.type='sine';o.frequency.value=n;o.frequency.exponentialRampToValueAtTime(n*1.25,t+.11)
+ gain.gain.setValueAtTime(.045,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.15)
+ o.connect(gain);gain.connect(speaker.destination);o.start();o.stop(t+.16)
+ }catch{}
+}
+document.addEventListener('click',e=>{if(e.target.closest('button'))chime()},true)
+function guide(){
+ shade.innerHTML='<section id="guide"><h3>一起造个小镇</h3><p>① 从下方拖入小车、小人或房子。</p><p>② 点模型，用左边的箭头移动，点工具箱复制或组合。</p><p>③ 点画笔，拖一条路。点运行，看看小镇动起来！</p><p>想造新积木？点搭建，再点造积木。</p></section>'
+ const panel=shade.firstChild
+ button(panel,sound?'关闭音效':'打开音效',e=>{sound=!sound;localStorage.music=sound?'on':'off';e.target.textContent=sound?'关闭音效':'打开音效';chime()})
+ button(panel,'知道了',()=>shade.replaceChildren()).className='on'
+}
+if(town)studio()
+function studio(){
+ const chosen=new Set(),outlines=[]
+ let multi=false,brush='',radius=0,stroke,night=false,clockStart
+ const tool=document.createElement('div');tool.id='toolRow';document.body.append(tool)
+ const panel=$('heightBox')
+ function add(id,text,fn,parent=tool){return button(parent,text,fn,id)}
+ const lock=()=>Array.from(chosen).some(i=>city[i]?.locked)
+ function family(i){return city[i].group?city.flatMap((v,j)=>v.group===city[i].group?[j]:[]):[i]}
+ function showSet(){
+ for(let helper of outlines){s.remove(helper);helper.geometry.dispose();helper.material.dispose()}
+ outlines.length=0
+ for(let i of chosen)if(units[i]&&i!==selected){let helper=new T.Box3Helper(new T.Box3().setFromObject(units[i]),0x1469ff);s.add(helper);outlines.push(helper)}
+ if($('editSet'))$('editSet').textContent='工具箱 · '+chosen.size+(lock()?' 🔒':'')
+ if($('heightRange'))$('heightRange').disabled=lock()
+ $('styleBtn').disabled=lock()||chosen.size>1
+ }
+ window.resetPick=()=>{chosen.clear();showSet()}
+ window.selectionChanged=i=>{
+ if(i<0)chosen.clear()
+ else if(!chosen.has(i)){chosen.clear();family(i).forEach(j=>chosen.add(j))}
+ showSet()
+ }
+ window.toolHit=i=>{
+ if(multi){
+ const remove=chosen.has(i)
+ for(const j of family(i))remove?chosen.delete(j):chosen.add(j)
+ mark([...chosen].pop()??-1);return true
+ }
+ if(!chosen.has(i))mark(i)
+ return lock()
+ }
+ const bounded=(n,max=edge)=>Math.max(-max,Math.min(max,n))
+ window.dragSet=(a,final)=>{
+ const src=city[a.i]
+ const dx=a.v.x-src.x,dz=a.v.z-src.z
+ if([...chosen].some(j=>Math.abs(city[j].x+dx)>edge||Math.abs(city[j].z+dz)>edge)){
+ a.v.x=src.x;a.v.z=src.z;locate(a.g,a.v)
+ }
+ for(let i of chosen)if(i!==a.i){
+ const v={...city[i],x:city[i].x+a.v.x-src.x,z:city[i].z+a.v.z-src.z}
+ locate(units[i],v);if(final)city[i]=v
+ }
+ }
+ function edit(fn,record=true){
+ if(!chosen.size||lock())return say(lock()?'请先解锁':'先点选模型')
+ const items=[...chosen].map(i=>({...city[i]}))
+ fn(items)
+ if(items.some(v=>Math.abs(v.x)>edge||Math.abs(v.z)>edge||altitude(v)<0||altitude(v)>128||(v.scale||1)>10||(v.scale||1)<.1))return say('到达边界了')
+ if(record)remember()
+ const indexes=[...chosen];items.forEach((v,n)=>{let i=indexes[n];city[i]=v;locate(units[i],v)})
+ mark(selected);commit();awake()
+ }
+ function shift(axis,n,record=true){
+ edit(items=>items.forEach(v=>v[axis]=(axis==='h'?altitude(v):v[axis])+n),record)
+ if(axis==='h'&&selected>=0){focus.y=altitude(city[selected]);orbit()}
+ }
+ const axes=document.createElement('div');axes.id='axes';panel.insertBefore(axes,$('styleBtn'))
+ for(const [axis,label] of [['x','左右 X'],['h','高度 Y'],['z','前后 Z']]){
+ add(axis+'Minus','−',()=>shift(axis,-.25),axes)
+ const l=document.createElement('b');l.textContent=label;axes.append(l)
+ add(axis+'Plus','＋',()=>shift(axis,.25),axes)
+ }
+ $('heightRange').oninput=e=>shift('h',+e.target.value-altitude(city[selected]),false)
+ $('upBtn').onclick=()=>shift('h',1);$('downBtn').onclick=()=>shift('h',-1)
+ $('spin').onclick=()=>edit(items=>{
+ const {x,z}=city[selected]
+ items.forEach(v=>{[v.x,v.z]=[x+v.z-z,z-v.x+x];v.q=(v.q+1)%4})
+ })
+ $('removeBtn').onclick=()=>{
+ if(!chosen.size||lock())return say('请选择未锁定的模型')
+ remember();city=city.filter((_,i)=>!chosen.has(i));refresh()
+ }
+ function resize(f){
+ edit(items=>{const a=city[selected]
+ for(let v of items){v.scale=(v.scale||1)*f;v.x=a.x+(v.x-a.x)*f;v.z=a.z+(v.z-a.z)*f;v.h=altitude(a)+(altitude(v)-altitude(a))*f}})
+ }
+ add('smaller','缩小',()=>resize(.8),panel);add('bigger','放大',()=>resize(1.25),panel)
+ add('editSet','工具箱',()=>{
+ shade.innerHTML='<section><h3>选中 '+chosen.size+' 件</h3></section>'
+ const body=shade.firstChild
+ function option(id,label,fn){add(id,label,()=>{shade.replaceChildren();fn()},body)}
+ option('copySet','复制',()=>{
+ if(lock())return say('请先解锁')
+ const map=new Map(),copies=[...chosen].map(i=>{
+ let v=city[i];if(v.group&&!map.has(v.group))map.set(v.group,Date.now()+'-'+i)
+ return {...v,x:v.x+([...chosen].some(j=>city[j].x+4>edge)?-4:4),group:map.get(v.group)}
+ })
+ if(copies.some(v=>Math.abs(v.x)>edge))return say('请先移向中央')
+ remember();city.push(...copies);refresh();copies.forEach(v=>chosen.add(city.indexOf(v)));mark(city.length-1)
+ })
+ option('groupSet','组合',()=>{if(chosen.size<2)return say('打开多选，点两件以上');let id=Date.now();edit(items=>items.forEach(v=>v.group=id));multi=false;$('multi').className=''})
+ option('splitSet','解组',()=>{edit(items=>items.forEach(v=>delete v.group));let i=selected;chosen.clear();mark(i)})
+ option('lockSet',lock()?'解锁':'锁定',()=>{let value=!lock();remember();for(let i of chosen)city[i].locked=value;showSet();commit()})
+ option('closeTool','返回',()=>{})
+ },panel)
+ add('multi','多选',e=>{multi=!multi;e.target.className=multi?'on':'';brush='';$('paint').textContent='画笔';say(multi?'点选多件，再点工具箱':'可拖动选中的模型')})
+ add('paint','画笔',()=>{
+ if(brush){brush='';$('paint').textContent='画笔';return}
+ shade.innerHTML='<section><h3>拖动铺设</h3><div></div><p>点击同一位置会替换原地块</p></section>'
+ const a=shade.firstChild
+ for(let t of [...tiles,'沙地','雪地','石板'])button(a.firstElementChild.nextElementSibling,t,()=>{
+ brush=t;choice=null;multi=false;$('multi').className='';mark(-1);$('paint').textContent='结束 · '+t;shade.replaceChildren()
+ })
+ button(a,'笔宽 '+(radius?3:1),e=>{radius=radius?0:1;e.target.textContent='笔宽 '+(radius?3:1)})
+ button(a,'取消',()=>shade.replaceChildren())
+ })
+ function paint(x,z,q){
+ for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
+ const X=x+dx*4,Z=z+dz*4,key=X+','+Z
+ if(Math.abs(X)>edge||Math.abs(Z)>edge||stroke.keys.has(key))continue
+ stroke.keys.add(key)
+ const i=city.findIndex(v=>tiles.includes(v.type)&&v.x===X&&v.z===Z&&!altitude(v))
+ if(i>=0&&(city[i].locked||city[i].group))continue
+ let v={x:X,z:Z,q,type:brush},g=model(v);s.add(g)
+ if(i<0){city.push(v);units.push(g)}else{dropGroup(units[i]);city[i]=v;units[i]=g}
+ }}
+ function trace(e){
+ let p=project(e);if(!p)return
+ let x=Math.round(p.x/4)*4,z=Math.round(p.z/4)*4
+ if(Math.abs(x)>edge||Math.abs(z)>edge)return
+ if(!stroke.pos){stroke.pos=[x,z];paint(x,z,0);return}
+ let [a,b]=stroke.pos
+ if(a!==x&&brush==='公路'&&stroke.keys.size===1){stroke.keys.clear();paint(a,b,1)}
+ while(a!==x){a+=Math.sign(x-a)*4;paint(a,b,1)}
+ while(b!==z){b+=Math.sign(z-b)*4;paint(a,b,0)}
+ stroke.pos=[x,z]
+ }
+ window.toolStart=(e,type)=>{
+ if(running)return true
+ if(type!=null){brush='';$('paint').textContent='画笔';return false}
+ if(!brush)return false
+ if(stroke)return true
+ remember();stroke={id:e.pointerId,keys:new Set()};el.setPointerCapture(e.pointerId);trace(e);return true
+ }
+ el.onpointermove=e=>{if(stroke?.id===e.pointerId)trace(e)}
+ el.onpointerup=el.onpointercancel=e=>{if(stroke?.id===e.pointerId){stroke=null;commit();chime(380)}}
+ add('sunset','昼夜',()=>{
+ night=!night;s.background=new T.Color(night?0x172856:0xb5e7ff)
+ sun.intensity=night?.18:.58
+ s.children.filter(n=>n.isHemisphereLight).forEach(n=>n.intensity=night?.31:.67)
+ terrain.material.color.setHex(night?0x528595:0x98cf72)
+ })
+ const terrain=land.children[0]
+ let routes=new Map()
+ const run=add('runWorld','▶ 运行',()=>{
+ running=!running;if(running)routes=roadRoutes();mark(-1);clockStart=performance.now()
+ document.body.classList.toggle('live',running)
+ run.textContent=running?'■ 停止':'▶ 运行'
+ if(!running)units.forEach((g,i)=>{locate(g,city[i]);g.children.forEach(p=>{if(p.userData.savedLight){p.material.emissive.copy(p.userData.savedLight);delete p.userData.savedLight}})})
+ })
+ add('helpKid','？',guide)
+ function animate(now){
+ requestAnimationFrame(animate)
+ if(!running||document.hidden)return
+ let t=(now-clockStart)/1000
+ units.forEach((g,i)=>{
+ const v=city[i],type=v.type
+ let d=type==='人'?1.7:type==='云'?3:type==='飞机'?9:['车',fireID,'宇宙车','船'].includes(type)?5:0
+ if(routes.has(i))drive(g,routes.get(i),t,type===fireID)
+ else if(d&&!v.locked&&!v.group){
+ const a=g.rotation.y+(type===fireID?Math.PI/2:0),u=d*Math.sin(t*(type==='人'?.78:.49))
+ g.position.x=bounded(v.x+Math.sin(a)*u);g.position.z=bounded(v.z+Math.cos(a)*u)
+ if(type==='人'||type==='船')g.position.y=altitude(v)+.105+.15*Math.abs(Math.sin(t*(type==='人'?7:2)))
+ }
+ if(!v.locked&&(type===paperID||type===fireID||typeof type==='number'))for(let p of g.children){
+ const mat=p.material
+ if(!mat.emissive||!mat.color||mat.color.b<.6&&mat.color.r<.8)continue
+ if(!p.userData.savedLight)p.userData.savedLight=mat.emissive.clone()
+ if(type===fireID)mat.emissive.copy(mat.color).multiplyScalar(.38*(1+Math.sin(t*10)))
+ else mat.emissive.setRGB(.16,.09,.01).multiplyScalar(1+Math.sin(t*2))
+ }
+ })
+ }
+ requestAnimationFrame(animate)
+ showSet()
+}
+function roadRoutes(){
+ const paths=new Map(),roads=new Map()
+ for(const v of city)if(['公路','十字路口','斑马线','灯控斑马线'].includes(v.type)&&altitude(v)===0)roads.set([v.x,v.z].join(),v)
+ city.forEach((v,i)=>{
+ if(!['车',fireID].includes(v.type)||altitude(v)>0||v.locked||v.group)return
+ const start=roads.get([Math.round(v.x/4)*4,Math.round(v.z/4)*4].join())
+ if(!start)return
+ const chain=[start],seen=new Set(chain)
+ function extend(left){
+ while(true){
+ const a=chain[left?0:chain.length-1]
+ let found
+ for(const [dx,dz] of [[0,4],[4,0],[0,-4],[-4,0]]){
+ const next=roads.get([a.x+dx,a.z+dz].join())
+ if(next&&!seen.has(next)){found=next;break}
+ }
+ if(!found)break
+ if(left)chain.unshift(found);else chain.push(found)
+ seen.add(found)
+ }}
+ extend(false);extend(true)
+ if(chain.length>1)paths.set(i,{chain,start:chain.indexOf(start)})
+ })
+ return paths
+}
+function drive(g,route,t,fire){
+ const {chain,start}=route,n=chain.length-1
+ let phase=(start+t*.68)%(2*n),back=phase>=n,u=back?2*n-phase:phase
+ let j=Math.min(n-1,Math.floor(u)),a=chain[j],b=chain[j+1]
+ g.position.x=a.x+(u-j)*(b.x-a.x);g.position.z=a.z+(u-j)*(b.z-a.z)
+ g.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)+(back?Math.PI:0)-(fire?Math.PI/2:0)
+}

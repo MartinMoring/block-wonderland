@@ -15,9 +15,10 @@ if(localStorage.worldIndex==null){
  }else indexWrite([])
 }
 const activeWorld=catalog.find(w=>w.id===sessionStorage.worldId)
+const span=activeWorld?.size||64,edge=span/2-2
 const selecting=!activeWorld||!['#town','#build'].includes(location.hash)
 const cityKey='world.'+activeWorld?.id,routeKey=cityKey+'.route'
-function navigateTo(hash){location.hash=hash;location.reload()}
+async function navigateTo(hash){await pending;if(saveError)return;location.hash=hash;location.reload()}
 function picker(){
  document.body.className='choosing'
  const pane=document.createElement('div');pane.id='picker';document.body.append(pane)
@@ -25,24 +26,24 @@ function picker(){
  pane.replaceChildren()
  if(catalog.length){
  const title=document.createElement('h1');title.textContent='选择世界';pane.append(title)
- const list=document.createElement('article');pane.append(list)
+ button(pane,'本机备份',backups,'backupBtn');const list=document.createElement('article');pane.append(list)
  for(const entry of catalog){
  const card=button(list,'',()=>open(entry))
  const name=document.createElement('b');name.textContent=entry.name
- const count=JSON.parse(localStorage['world.'+entry.id]||'[]').length
+ const count=JSON.parse(readRecord('world.'+entry.id)||'[]').length
  card.append(name,document.createElement('br'),count+' 个模型')
  }}
  button(pane,'＋ 新建世界',create,'createWorld')
  }
  function open(entry){sessionStorage.worldId=entry.id;navigateTo('#town')}
  function create(){
- pane.innerHTML='<h2>新建世界</h2><input id="worldName" maxlength="14" autocomplete="off" placeholder="给世界起个名字"><p></p>'
+ pane.innerHTML='<h2>新建世界</h2><input id="worldName" maxlength="14" autocomplete="off" placeholder="给世界起个名字"><br><select id="worldSize"><option>64</option><option selected>128</option><option>256</option></select> 格宽<p></p>'
  let n=catalog.length+1;while(catalog.some(w=>w.name==='世界 '+n))n++
  const input=$('worldName');input.value='世界 '+n
  function submit(){
  const name=input.value.trim()
  if(!name||catalog.some(w=>w.name===name)){pane.querySelector('p').textContent='换一个没有用过的名字吧';return}
- const entry={id:Date.now().toString(36),name}
+ const entry={id:Date.now().toString(36),name,size:Number($('worldSize').value)}
  if(indexWrite([...catalog,entry]))open(entry)
  }
  input.onkeydown=e=>{if(e.key==='Enter')submit()}

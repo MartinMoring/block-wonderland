@@ -1,0 +1,84 @@
+const vault=new Map()
+let db,pending=Promise.resolve(),saveError=false
+function readRecord(key){return vault.get(key)??localStorage[key]}
+function txWrite(pairs){
+ return new Promise((ok,bad)=>{
+ const tx=db.transaction('records','readwrite')
+ for(const [k,v] of pairs)tx.objectStore('records').put(v,k)
+ tx.oncomplete=ok;tx.onabort=()=>bad(tx.error)
+ })
+}
+function writeRecord(key,value){
+ if(readRecord(key)===value)return
+ if(!db){localStorage.setItem(key,value);return}
+ vault.set(key,value)
+ pending=pending.then(()=>txWrite([[key,value]])).catch(()=>{saveError=true;alert('存储空间不足，修改没有写入，请勿离开')})
+}
+async function snapshot(){
+ await pending
+ if(!db||saveError)throw Error('备份不可用')
+ const entries=JSON.parse(localStorage.worldIndex||'[]')
+ const keys=['models','brickDesigns','acorn',...entries.flatMap(w=>['world.'+w.id,'world.'+w.id+'.route'])]
+ const data={entries,values:keys.map(k=>[k,readRecord(k)]).filter(p=>p[1]!=null)}
+ const name='backup.'+Date.now(),json=JSON.stringify(data)
+ await txWrite([[name,json]]);vault.set(name,json)
+ return name
+}
+async function restoreCopy(key){
+ const {entries,values}=JSON.parse(vault.get(key))
+ // Restore as new worlds and remap designs / library IDs without overwriting live data.
+ const records=new Map(values),stamp=Date.now()
+ const shapes=JSON.parse(records.get('brickDesigns')||'[]')
+ const newShapes=[...designs],ids=new Map()
+ for(const shape of shapes){
+ const id=newShapes.length+7;ids.set(shape.id,id);newShapes.push({...shape,id})
+ }
+ const remap=blocks=>blocks.map(([t,...rest])=>[ids.get(t)??t,...rest])
+ const saved=JSON.parse(records.get('models')||'[]'),links=new Map()
+ const copies=saved.map((v,i)=>{links.set(v.id,stamp+i);return {...v,id:stamp+i,blocks:remap(v.blocks)}})
+ if(records.has('acorn')){
+ const [blocks,,material]=JSON.parse(records.get('acorn'))
+ if(blocks.length)copies.push({id:stamp+saved.length,name:'恢复的搭建',blocks:remap(blocks),material,img:paperItem.img})
+ }
+ const changes=[['models',JSON.stringify([...JSON.parse(readRecord('models')||'[]'),...copies])],['brickDesigns',JSON.stringify(newShapes)]]
+ const worlds=entries.map((w,i)=>{
+ const id='copy'+stamp+'_'+i,old='world.'+w.id
+ const items=JSON.parse(records.get(old)||'[]').map(v=>({...v,type:links.get(v.type)??v.type}))
+ changes.push(['world.'+id,JSON.stringify(items)])
+ if(records.has(old+'.route'))changes.push(['world.'+id+'.route',records.get(old+'.route')])
+ return {...w,id,name:w.name+' · 恢复'}
+ })
+ await txWrite(changes)
+ if(indexWrite([...catalog,...worlds]))location.reload()
+}
+function backups(){
+ shade.innerHTML='<section><h3>本机备份</h3><p>恢复会新增副本。卸载应用会清除备份。</p><article></article></section>'
+ const pane=shade.firstChild
+ for(const key of [...vault.keys()].filter(k=>k.startsWith('backup.')).sort().reverse())
+ button(pane.querySelector('article'),'恢复 '+new Date(Number(key.slice(7))).toLocaleString(),()=>ask('恢复为新副本？',()=>restoreCopy(key).catch(()=>alert('恢复失败，原存档保留'))))
+ button(pane,'立即备份',async e=>{e.target.disabled=true;try{await snapshot();backups()}catch{alert('备份未完成');e.target.disabled=false}},'snapshot')
+ button(pane,'返回',()=>shade.replaceChildren())
+}
+async function boot(){
+ try{
+ const req=indexedDB.open('wonderland-v1',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('records')
+ db=await new Promise((ok,bad)=>{req.onsuccess=()=>ok(req.result);req.onerror=bad})
+ await new Promise((ok,bad)=>{
+ const cursor=db.transaction('records').objectStore('records').openCursor()
+ cursor.onsuccess=()=>{let c=cursor.result;if(!c)return ok();vault.set(c.key,c.value);c.continue()};cursor.onerror=bad
+ })
+ if(!vault.has('migrated')){
+ const pairs=Object.keys(localStorage).filter(k=>k.startsWith('world.')||['models','brickDesigns','acorn'].includes(k)).map(k=>[k,localStorage[k]])
+ pairs.push(['migrated','1']);await txWrite(pairs);pairs.forEach(([k,v])=>vault.set(k,v))
+ }
+ }catch{db=null;if(localStorage.hasVault){alert('本机数据库暂时无法打开，请重新启动');return}}
+ if(db)localStorage.hasVault='1'
+ if(db&&localStorage.worldIndex&&localStorage.worldIndex!=='[]'&&![...vault.keys()].some(k=>k.startsWith('backup.'))){
+ try{await snapshot()}catch{console.warn('Backup unavailable')}
+ }
+ for(let name of ['bricks','builder','worlds','realms','paper','town','preview','race','studio']){
+ await new Promise((ok,bad)=>{const node=document.createElement('script');node.src=name+'.js';node.onload=ok;node.onerror=bad;document.body.append(node)})
+ }
+}
+boot()

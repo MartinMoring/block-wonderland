@@ -35,7 +35,7 @@ function startRace(){
  for(let i=0;i<7;i++)path.push([0,i])
  return path
  }
- let path=JSON.parse(localStorage[routeKey]||'null')||ring(),events=[],editing=false,playing=false,busy=false,over=false,closed=false,turn=0,players=[],az=0,pitch=1.04,zoom=1,grab=null
+ let path=JSON.parse(readRecord(routeKey)||'null')||ring(),events=[],editing=false,playing=false,busy=false,over=false,closed=false,turn=0,players=[],az=0,pitch=1.04,zoom=1,grab=null
  function assign(){
  events=[]
  const available=path.map((_,i)=>i).slice(1,-1)
@@ -49,7 +49,7 @@ function startRace(){
  for(let i=2;i<path.length-1;i+=3)if(!events[i])events[i]=[['boost','again','back','double','stop','rescue','boost','again','double'][n++%9],'幸运格']
  }
  function clean(g){
- g.traverse(p=>{if(p.isMesh){p.geometry.dispose();if(p.userData.ownMap)p.material.map.dispose();p.material.dispose()}})
+ g.traverse(p=>{if(p.isMesh&&!p.userData.reusable){p.geometry.dispose();if(p.userData.ownMap)p.material.map.dispose();p.material.dispose()}})
  }
  function draw(){
  clean(board);board.clear();assign()
@@ -99,7 +99,7 @@ function startRace(){
  editing=playing=busy=over=false;az=0;pitch=1.04;zoom=1;top();draw();foot.replaceChildren()
  button(foot,'自动路线',()=>{path=ring();setup()})
  button(foot,'自己铺路',()=>{editing=true;path=[];pitch=1.569;az=0;zoom=1;top();draw();foot.replaceChildren()
- button(foot,'取消',()=>{path=JSON.parse(localStorage[routeKey]||'null')||ring();setup()})
+ button(foot,'取消',()=>{path=JSON.parse(readRecord(routeKey)||'null')||ring();setup()})
  button(foot,'撤销',()=>{path.pop();draw();top()})
  button(foot,'完成（至少 8 格）',()=>{if(path.length>=8){storeList(routeKey,path);setup()}},'finishRoute')
  },'editRoute')

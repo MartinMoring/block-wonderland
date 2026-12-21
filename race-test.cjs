@@ -21,7 +21,7 @@ try{
  await click('raceOpen');await click('editRoute');await p.waitForTimeout(250)
  for(let i=0;i<8;i++)await p.mouse.click(480+(i-3.5)*3*540/33.4,270)
  await click('finishRoute');await click('roll')
- assert.equal(await p.evaluate(()=>JSON.parse(localStorage[routeKey]).length),8)
+ assert.equal(await p.evaluate(()=>JSON.parse(readRecord(routeKey)).length),8)
  assert.deepEqual(errors,[]);console.log('PASS')
 }finally{await browser.close()}
 })()

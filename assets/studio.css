@@ -1,0 +1,37 @@
+:root{--teal:#106d66;--paper:#fffaf0}
+body{font-family:"Microsoft YaHei",sans-serif}
+button{border-radius:13px;background:var(--paper);box-shadow:0 3px 0 #28363b29}
+#picker select{border:0;margin:10px;font:inherit;padding:8px;border-radius:10px}
+#picker article button{border-bottom:5px solid #77c8b7}
+#picker h1{letter-spacing:.1em}
+#shade section{max-height:88vh;overflow:auto;touch-action:pan-y}
+#toolRow{position:absolute;left:2%;top:15%;display:flex;gap:5px}
+#toolRow button,#heightBox button{font-size:min(1.6vw,17px);height:min(8vh,45px);padding:0 .65em}
+#runWorld{background:#107569;color:white}
+#heightBox{top:25%;padding:6px;max-width:22vw;font-size:min(1.55vw,17px)}
+#heightRange{margin:0 auto;height:4vh}
+#axes{display:grid;grid-template-columns:1fr 1.8fr 1fr;align-items:center;gap:3px}
+#axes button{height:6vh;background:#dcefe9}
+#axes b:nth-child(2){color:#ba422c}#axes b:nth-child(5){color:green}#axes b:nth-child(8){color:#2466aa}
+#heightBox button{margin:1px;height:6.5vh}
+#styleBtn,#editSet{width:95%}
+#level{color:var(--teal)}
+#guide{text-align:left;line-height:1.45}
+.preview #toolRow,.racing #toolRow,.live>nav,.live>footer,.live>aside,.live #toolRow button:not(#runWorld):not(#sunset){display:none}
+.live #toolRow{top:4%}
+#tip{top:24%}
+.town nav{top:2%;align-items:center;border-radius:16px;padding:4px;background:#115a5d30;justify-content:space-between}
+.town nav button{height:8vh;box-shadow:none}
+.town footer{box-shadow:0 5px 20px #163c4233}
+#maker{max-height:92vh}
+#maker select{font:inherit;border:0;border-radius:6px;padding:4px}
+#maker #cells button{height:min(5.4vw,9vh);width:min(5.4vw,9vh)}
+#maker #collection{height:18vh}
+#maker button{height:7vh}
+#maker #cells button.under{background:#9fcac5}
+#maker #cells button.on{background:#14796c}
+#maker #cells{width:max-content}
+#maker #tools button{font-size:1.6vw}
+#picker #backupBtn{height:7vh;font-size:15px}
+#maker #presets{width:38vw} #maker #presets button{font-size:min(1.6vw,16px);height:6vh} #maker #collection{height:15vh}
+#voxel{width:16vw;height:16vw;background:#d7eee4;border-radius:20px;margin-bottom:6px}#shade #maker{max-width:96vw;gap:1.4vw;padding:1.2vw}#maker #tools button{padding:0 .4em}

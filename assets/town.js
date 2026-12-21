@@ -1,5 +1,6 @@
+const tileCache=new Map()
 const $=id=>document.getElementById(id),town=!selecting&&location.hash==='#town'
-let library=JSON.parse(localStorage.models||'[]'),city=JSON.parse(localStorage[cityKey]||'[]'),past=[],units=[],selected=-1,choice=null,action=null,tilt=.78,focus=new T.Vector3(),mode='旋转'
+let library=JSON.parse(readRecord('models')||'[]'),city=JSON.parse(readRecord(cityKey)||'[]'),past=[],units=[],selected=-1,choice=null,action=null,tilt=.78,focus=new T.Vector3(),mode='旋转'
 function button(parent,label,fn,id){
  let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(id)b.id=id;parent.append(b);return b
 }
@@ -10,13 +11,13 @@ function ask(msg,fn){
  button(a,'取消',()=>shade.replaceChildren());button(a,'确定',()=>{shade.replaceChildren();fn()},'yes')
 }
 function switchMode(){navigateTo(town?'#build':'#town')}
-function storeList(key,list){try{localStorage.setItem(key,JSON.stringify(list));return true}catch(e){say('空间不足，未保存');return false}}
+function storeList(key,list){try{writeRecord(key,JSON.stringify(list));return true}catch(e){say('空间不足，未保存');return false}}
 function archive(){
  if(!data.length)return say('先搭一个作品吧')
  let canvas=document.createElement('canvas');canvas.width=120;canvas.height=84
  r.render(s,cam);canvas.getContext('2d').drawImage(el,0,0,120,84)
  let item={id:Date.now(),name:'作品 '+(library.length+1),blocks:data,material:m,img:canvas.toDataURL('image/jpeg',.78)}
- if(storeList('models',[item,...library])){library=JSON.parse(localStorage.models);say('已保存到作品库 · '+item.name)}
+ if(storeList('models',[item,...library])){library=JSON.parse(readRecord('models'));say('已保存到作品库 · '+item.name)}
 }
 function card(parent,item,fn){
  let b=button(parent,item.name,fn);let img=new Image();img.src=item.img;img.draggable=false;b.prepend(img);return b
@@ -35,6 +36,11 @@ if(selecting)picker();else if(!town){
  for(let b of [button(bar,'造积木',maker,'makeBrick'),button(bar,'保存',archive,'saveBtn'),button(bar,'作品库',browse,'gallery'),button(bar,'世界',switchMode,'enter')])bar.insertBefore(b,go)
 }else initTown()
 function model(item){
+ const shared=tiles.includes(item.type)&&!item.tint&&item.surface==null&&!['十字路口','灯控斑马线'].includes(item.type)
+ if(shared&&tileCache.has(item.type)){
+ const clone=tileCache.get(item.type).clone();locate(clone,item);return clone
+ }
+
  let group=new T.Group()
  const box=(w,h,d,color,x,y,z)=>mesh(new RoundedBoxGeometry(w,h,d,1,Math.min(.09,h/4)),color,x,y,z,group)
  const ball=(rad,col,x,y,z)=>mesh(new T.SphereGeometry(rad,14,10),col,x,y,z,group)
@@ -85,6 +91,8 @@ function model(item){
  mesh(new T.CylinderGeometry(.43,.43,.39,16),0x302f56,1.02*j,.43,z,group).rotation.z=Math.PI/2
  mesh(new T.CylinderGeometry(.24,.24,.42,16),0x46e6e9,1.02*j,.43,z,group).rotation.z=Math.PI/2}}
  break
+ case '沙地':case '石板':case '雪地':
+ box(4,.09,4,{'沙地':0xf5ce84,'石板':0x91a3b9,'雪地':0xf3fbff}[item.type],0,.045,0);break
  case '公路':
  box(4,.08,4,0x535e70,0,.04,0)
  for(let j of [-1,1]){box(.1,.02,4,0xffffff,j*1.82,.09,0);box(.13,.02,1.12,0xffdf82,0,.09,j)}break
@@ -104,24 +112,29 @@ function model(item){
  let bounds=new T.Box3().setFromObject(group),center=bounds.getCenter(new T.Vector3());center.y=bounds.min.y
  group.children.forEach(p=>p.position.sub(center))
  }
- paintModel(group,item);locate(group,item);return group
+ paintModel(group,item)
+ if(shared){
+ group.children.forEach(p=>p.userData.reusable=true)
+ tileCache.set(item.type,group.clone())
+ }
+ locate(group,item);return group
 }
-function locate(g,v){g.position.set(v.x,altitude(v)+(tiles.includes(v.type)?0:.105),v.z);g.rotation.y=v.q*Math.PI/2}
+function locate(g,v){g.position.set(v.x,altitude(v)+(tiles.includes(v.type)?0:.105),v.z);g.rotation.y=v.q*Math.PI/2;g.scale.setScalar(v.scale||1)}
 function remember(){past.push(JSON.stringify(city));if(past.length>30)past.shift()}
 function commit(){storeList(cityKey,city)}
 function dropGroup(g){while(g.children.length)dispose(g.children[0]);s.remove(g)}
-function refresh(){units.forEach(dropGroup);units=city.map(model);units.forEach(g=>s.add(g));mark(-1);commit()}
+function refresh(){window.resetPick?.();units.forEach(dropGroup);units=city.map(model);units.forEach(g=>s.add(g));mark(-1);commit()}
 
-function mark(i){selected=i
+function mark(i){selected=i;window.selectionChanged?.(i)
  if($('heightBox')){
  $('heightBox').hidden=i<0
  if(i>=0){$('level').textContent=$('heightRange').value=altitude(city[i])}
  }
  if(!window.outline)return;outline.visible=i>=0;if(i>=0)outline.box.setFromObject(units[i]).expandByScalar(.05)}
 function orbit(){
- let h=14/zoom,w=h*innerWidth/innerHeight,dist=115*Math.cos(tilt)
- Object.assign(cam,{left:-w,right:w,top:h,bottom:-h,far:320})
- cam.position.set(dist*Math.sin(angle),115*Math.sin(tilt),dist*Math.cos(angle)).add(focus);cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ let h=14/zoom,w=h*innerWidth/innerHeight,dist=400*Math.cos(tilt)
+ Object.assign(cam,{left:-w,right:w,top:h,bottom:-h,far:900})
+ cam.position.set(dist*Math.sin(angle),400*Math.sin(tilt),dist*Math.cos(angle)).add(focus);cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()
 }
 function project(e){
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
@@ -131,16 +144,18 @@ function point(e){
  let p=project(e);if(!p)return
  let a=action,v=a.v;if(a.i<0&&altitude(v)){let pt=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-altitude(v)),new T.Vector3());if(pt)p=pt}
  let step=tiles.includes(v.type)?4:.5
- for(let key of ['x','z'])v[key]=Math.max(-28,Math.min(28,Math.round((p[key]-a.offset[key])/step)*step))
- locate(a.g,v);if(a.i>=0)mark(a.i)
+ for(let key of ['x','z'])v[key]=Math.max(-edge,Math.min(edge,Math.round((p[key]-a.offset[key])/step)*step))
+ locate(a.g,v);if(a.i>=0){window.dragSet?.(a,false);mark(a.i)}
 }
 function begin(e,type,b){
+ if(window.toolStart?.(e,type))return
  if(action)return
  let p=project(e);if(!p)return
  let a=action={id:e.pointerId,x:e.clientX,y:e.clientY,start:p,center:focus.clone(),angle,tilt,i:-1,offset:new T.Vector3(),b}
  if(type!=null){focus.y=altitude({type});orbit();a.v={type,x:0,z:0,q:0};a.g=model(a.v);a.g.visible=false;s.add(a.g)}
  else{
  s.updateMatrixWorld();let hit=ray.intersectObjects(units,true)[0],i=hit?units.indexOf(hit.object.parent):-1
+ if(i>=0&&choice==null&&mode!=='平移'&&window.toolHit?.(i)){action=null;return}
  if(i>=0&&choice==null&&mode!=='平移'){a.i=i;mark(i);a.v={...city[i]};a.g=units[i];a.offset.set(p.x-a.v.x,0,p.z-a.v.z)}
  else if(choice!=null&&mode!=='平移'){a.v={type:choice,x:0,z:0,q:0};a.g=model(a.v);s.add(a.g);point(e)}
  else mark(-1)
@@ -152,7 +167,7 @@ function motion(e){
  let dx=e.clientX-a.x,dy=e.clientY-a.y
  if(!a.moved&&Math.hypot(dx,dy)<5)return;a.moved=true
  if(a.g){a.g.visible=true;point(e)}
- else if(mode==='平移'){focus.copy(a.center);orbit();let p=project(e);if(p)focus.add(a.start.clone().sub(p)).clampScalar(-28,28);orbit()}
+ else if(mode==='平移'){focus.copy(a.center);orbit();let p=project(e);if(p)focus.add(a.start.clone().sub(p)).clampScalar(-edge,edge);orbit()}
  else{angle=a.angle-dx*.009;tilt=Math.max(.15,Math.min(1.565,a.tilt+dy*.007));orbit()}
 }
 function finish(e){
@@ -160,14 +175,14 @@ function finish(e){
  action=null;if(!a.g)return
  let cancel=e.type==='pointercancel'||(a.b&&(!a.moved||e.clientY>tray.getBoundingClientRect().top))
  if(cancel){dropGroup(a.g);if(a.b&&!a.moved&&e.type!=='pointercancel'){choice=a.v.type;say('点空地放置，再拖动调整');a.b.classList.add('on')}else if(a.i>=0){units[a.i]=model(city[a.i]);s.add(units[a.i]);mark(a.i)}return}
- if(a.i>=0){if(a.moved){remember();city[a.i]=a.v;commit()}return}
+ if(a.i>=0){if(a.moved){remember();window.dragSet?.(a,true);city[a.i]=a.v;commit()}return}
  remember();city.push(a.v);units.push(a.g);mark(city.length-1);commit();choice=null;tray.querySelectorAll('.on:not([id])').forEach(b=>b.classList.remove('on'))
 }
 function initTown(){library=[paperItem,fireItem,...library]
  window.outline=new T.Box3Helper(new T.Box3(),0xff7117);outline.visible=false;s.add(outline);s.add(land);document.body.className='town';bar.replaceChildren();tray.replaceChildren();side.replaceChildren(plus,minus,view,clearBtn)
  s.background=new T.Color(0xb5e7ff)
- mesh(new T.BoxGeometry(64,.5,64),0x98cf72,0,-.25,0)
- let grid=new T.GridHelper(64,32,0x8ac56b,0x8ac56b);grid.position.y=.005;s.add(grid)
+ mesh(new T.BoxGeometry(span,.5,span),0x98cf72,0,-.25,0)
+ let grid=new T.GridHelper(span,span/2,0x8ac56b,0x8ac56b);grid.position.y=.005;s.add(grid)
  button(bar,'‹ 搭建',switchMode,'backBtn');button(bar,'↶ 撤销',()=>{if(past.length){city=JSON.parse(past.pop());refresh()}},'revert')
  button(bar,'转向',()=>{if(selected<0)return say('先点一个模型');remember();let v=city[selected];v.q=(v.q+1)%4;locate(units[selected],v);mark(selected);commit()},'spin')
  button(bar,'移除',()=>{if(selected<0)return say('先点一个模型');remember();city.splice(selected,1);refresh()},'removeBtn')
@@ -178,11 +193,11 @@ function initTown(){library=[paperItem,fireItem,...library]
  const worlds=button(bar,'切换世界 ▾',()=>{if(storeList(cityKey,city))navigateTo('')},'realmBtn')
  bar.insertBefore(worlds,$('revert'))
  const heightBox=document.createElement('div');heightBox.id='heightBox';heightBox.hidden=true
- heightBox.innerHTML='<label>高度 <output id="level"></output></label><input type="range" id="heightRange" min="0" max="48" step="1">'
+ heightBox.innerHTML='<label>高度 <output id="level"></output></label><input type="range" id="heightRange" min="0" max="128" step=".25">'
  document.body.append(heightBox);button(heightBox,'改色 · 材质',styleDialog,'styleBtn')
  function raise(h){
  if(selected<0)return say('先选一个模型')
- let v=city[selected];v.h=Math.max(0,Math.min(48,h));locate(units[selected],v);mark(selected);commit()
+ let v=city[selected];v.h=Math.max(0,Math.min(128,h));locate(units[selected],v);mark(selected);commit()
  focus.y=v.h;orbit()
  }
  $('heightRange').onpointerdown=()=>remember()
@@ -208,7 +223,7 @@ function initTown(){library=[paperItem,fireItem,...library]
  }
  }
  page();refresh();if(sessionStorage.paperPlace){let f=sessionStorage.paperPlace===fireID;sessionStorage.removeItem("paperPlace");cat=3;page();choice=f?fireID:paperID;setTimeout(()=>say("点空地放下"+(f?fireItem:paperItem).name),150)}onresize=()=>{r.setSize(innerWidth,innerHeight);orbit()};onresize()
- plus.onclick=()=>{zoom=Math.min(5,zoom*1.25);orbit()};minus.onclick=()=>{zoom=Math.max(.44,zoom/1.25);orbit()}
+ plus.onclick=()=>{zoom=Math.min(5,zoom*1.25);orbit()};minus.onclick=()=>{zoom=Math.max(.065,zoom/1.25);orbit()}
  view.onclick=()=>{
  angle=.52;tilt=.64
  const top=Math.max(0,...city.map(altitude))

@@ -4,7 +4,7 @@ try{
 let p=await b.newPage({viewport:{width:900,height:500}});p.setDefaultTimeout(3500)
 p.on('pageerror',e=>console.error(e.message))
 let click=id=>p.click('#'+id),url=require('url').pathToFileURL(process.cwd()+'/assets/index.html').href
-await p.goto(url);assert.equal(await p.locator('button:visible').count(),1)
+await p.goto(url);await p.waitForSelector('#createWorld');assert.equal(await p.locator('button:visible').count(),1)
 await p.evaluate(()=>{localStorage.clear();for(let key of ['city','skyCity','spaceCity'])localStorage[key]=JSON.stringify([{type:'人',q:0,x:0,z:0}])})
 await p.reload();await p.click('article button');await p.waitForSelector('#upBtn')
 console.log(await p.evaluate(()=>city.map(altitude)));await p.evaluate(()=>mark(0));await click('upBtn');await click('styleBtn');await p.click('#swatches button:nth-child(3)');await p.click('#surfaces button:nth-child(4)');await click('applyStyle');await click('previewBtn');await click('exitPreview')
