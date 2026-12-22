@@ -137,6 +137,64 @@ const family=(()=>{
  quiz('它住在蓝房子旁边，门牌是双数。',['🔵 6','🔵 3','🟡 4'],'先看颜色，再找能两两配对的数字。','6 能分成 3 对。'),
  {...route(animal[0],'🏠'),title:'帮'+animal[2]+'绕过树，找到家',why:'谢谢你送我回家！'}]
  }})
+
+ const strokes={
+ A:'10,90 50,10 90,90|28,55 72,55',B:'20,10 20,90|20,10 60,10 76,19 76,40 60,49 20,49|20,49 65,49 81,60 81,80 65,90 20,90',
+ C:'83,23 66,10 36,10 17,30 17,70 36,90 66,90 83,77',D:'20,10 20,90|20,10 55,10 80,32 80,68 55,90 20,90',
+ E:'80,10 20,10 20,90 80,90|20,50 70,50',F:'80,10 20,10 20,90|20,50 68,50',G:'82,23 66,10 36,10 17,30 17,70 36,90 66,90 83,77 83,53 55,53',
+ H:'20,10 20,90|80,10 80,90|20,50 80,50',I:'25,10 75,10|50,10 50,90|25,90 75,90',J:'25,10 80,10|66,10 66,75 54,90 31,90 18,74',
+ K:'20,10 20,90|80,10 20,54 80,90',L:'20,10 20,90 80,90',M:'12,90 12,10 50,60 88,10 88,90',N:'20,90 20,10 80,90 80,10',
+ O:'50,10 28,14 16,35 16,65 28,86 50,90 72,86 84,65 84,35 72,14 50,10',
+ P:'20,90 20,10 65,10 80,23 80,41 65,55 20,55',R:'20,90 20,10 65,10 80,23 80,41 65,55 20,55|50,55 82,90',
+ S:'80,22 64,10 35,10 20,23 20,37 36,48 65,52 80,63 80,78 64,90 35,90 20,78',
+ T:'12,10 88,10|50,10 50,90',U:'18,10 18,70 30,88 50,90 70,88 82,70 82,10',V:'12,10 50,90 88,10',W:'9,10 28,90 50,38 72,90 91,10',
+ X:'15,10 85,90|85,10 15,90',Y:'14,10 50,50 86,10|50,50 50,90',Z:'15,10 85,10 15,90 85,90'
+ }
+ strokes.Q=strokes.O+'|60,64 88,92'
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+ function tracing(letter,pattern=strokes[letter]){
+ return {title:'沿着浅色线描一描 '+letter,hint:'从绿色圆点开始，松手可以接着画。',why:'线条都连起来了！',draw(area,reply){
+ const canvas=element(area,'canvas','','tracePad')
+ canvas.dataset.pattern=pattern;canvas.width=canvas.height=400
+ const ctx=canvas.getContext('2d');ctx.scale(4,4);ctx.lineCap=ctx.lineJoin='round'
+ const samples=[]
+ ctx.strokeStyle='#c1d8dd';ctx.lineWidth=11
+ for(const line of pattern.split('|')){
+ const coords=line.split(' ').map(pt=>pt.split(',').map(Number))
+ ctx.beginPath()
+ coords.forEach(([x,y],i)=>{
+ ctx.lineTo(x,y)
+ if(i){const [a,b]=coords[i-1],n=Math.ceil(Math.hypot(x-a,y-b)/3)
+ for(let j=0;j<=n;j++)samples.push([a+(x-a)*j/n,b+(y-b)*j/n])}
+ })
+ ctx.stroke()
+ }
+ let last=null,hit=new Set()
+ const meter=element(area,'div','0%','traceScore')
+ const reset=button(meter,'重画',()=>{if(!done)show()})
+ ctx.strokeStyle='#187e72';ctx.lineWidth=5
+ ctx.beginPath();ctx.arc(...samples[0],3,0,7);ctx.stroke()
+ function ink(e){
+ if(done||!canvas.hasPointerCapture(e.pointerId))return
+ const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*100/r.width,y=(e.clientY-r.top)*100/r.height
+ const [a,b]=last||[x,y],n=Math.max(1,Math.ceil(Math.hypot(x-a,y-b)/2))
+ ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(x,y);ctx.stroke()
+ for(let k=0;k<=n;k++)samples.forEach(([u,v],i)=>{if(Math.hypot(u-a-(x-a)*k/n,v-b-(y-b)*k/n)<7)hit.add(i)})
+ last=[x,y];meter.firstChild.nodeValue=Math.round(hit.size*100/samples.length)+'%'
+ }
+ canvas.onpointerdown=e=>{last=null;canvas.setPointerCapture(e.pointerId);ink(e)}
+ canvas.onpointermove=ink
+ canvas.onpointerup=e=>{ink(e);last=null;if(hit.size/samples.length>=.86){reset.disabled=true;reply(true)}else reply(false,'再描一描还没覆盖的浅色线。')}
+ }}
+ }
+ function options(pool,answer){
+ const rest=pool.filter(c=>c!==answer),a=pick(rest)
+ return [answer,a,pick(rest.filter(c=>c!==a))]
+ }
+ activities.push({id:'ABC',icon:'✏️',title:'字母画室',detail:'认字母 · 描一描',color:'#e2ddf8',praise:'试试用手指在空中再写一遍。',create:()=>{
+ const l=pick(alphabet),lower=l.toLowerCase()
+ return [quiz('找出和 '+l+' 一样的字母',options(alphabet,l),'看清楚每一条线的方向。','这是大写字母 '+l+'。'),tracing(l),quiz(l+' 的小写是哪一个？',options(alphabet,l).map(c=>c.toLowerCase()),'找一找 '+lower+'。',l+' 和 '+lower+' 是一对。')]
+ }})
  return {home}
 })()
 if(town){

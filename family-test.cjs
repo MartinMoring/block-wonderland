@@ -31,6 +31,22 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 
  await click('fPark');await solve();await drive();await solve();await click('fAgain')
  await click('fHelp');await solve();await solve();await drive();await click('fAgain')
+
+ await click('fABC');await solve()
+ const trace=async()=>{
+ const pad=p.locator('.tracePad'),r=await pad.boundingBox()
+ const pattern=await pad.getAttribute('data-pattern')
+ for(const line of pattern.split('|')){
+ const points=line.split(' ').map(pt=>pt.split(',').map(Number))
+ for(let i=0;i<points.length;i++){
+ const [x,y]=points[i];await p.mouse.move(r.x+x*r.width/100,r.y+y*r.height/100)
+ if(!i)await p.mouse.down()
+ }
+ await p.mouse.up()
+ }
+ await click('fNext')
+ }
+ await trace();await solve();await click('fAgain')
  await click('fBack')
  assert.equal(await p.evaluate(()=>city.length),0)
  assert.deepEqual(errors,[]);console.log('family PASS',process.argv[2])
