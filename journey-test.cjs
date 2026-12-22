@@ -19,6 +19,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {family.reward(1);family.home();$('fStars').click();$('jobs41').click();check($('family').textContent.includes('救援员 · 1'));$('fBack').click();$('fBack').click();$('fBack').click()}
  {relay.show(100002);check($('relay42'));relay.stop()}
  {relay.show(200001);check($('blind43').children.length===9);relay.stop()}
+ {for(const type of ['菜园','蜜蜂']){let g=model({type,x:0,z:0,q:0});check(g.children.length>2);dropGroup(g)}}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

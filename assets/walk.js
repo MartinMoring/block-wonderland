@@ -331,6 +331,7 @@ function walkExtras(){
  if(target<0)return
  if(canDrive(target)){board(target);return}
  const t=city[target].type,g=units[target]
+ if(t==='菜园'){g.userData.life.water=performance.now();chime();say('浇好水啦，看看它怎样长大！');return}
  if(t==='路灯'||t==='红绿灯'){g.visible=!g.visible;chime(510)}
  else if(t==='人'||t==='小狗'){bounce();chime(760);g.rotation.y+=Math.PI}
  else if(t==='长椅'){eye.position.y=1.02;chime(420);seated=true}
@@ -340,14 +341,14 @@ function walkExtras(){
  function promptNearby(){
  target=-1;let best=4.5
  city.forEach((v,i)=>{
- if(!canDrive(i)&&!['人','小狗','长椅','路灯','红绿灯',...houses,paperID].includes(v.type))return
+ if(!canDrive(i)&&!['菜园','人','小狗','长椅','路灯','红绿灯',...houses,paperID].includes(v.type))return
  const p=units[i].position,d=units[i].userData.entry?.distanceToPoint(eye.position)??Math.hypot(p.x-eye.position.x,p.z-eye.position.z,p.y+1-eye.position.y)
  if(d<best){best=d;target=i}
  })
  use.hidden=target<0
  if(target>=0){
  const t=city[target].type
- use.textContent=canDrive(target)?'驾驶'+(t===fireID?'消防车':t):t==='人'||t==='小狗'?'打招呼':t==='长椅'?'坐一下':t==='路灯'||t==='红绿灯'?'开关灯':'拜访'
+ use.textContent=t==='菜园'?'浇水':canDrive(target)?'驾驶'+(t===fireID?'消防车':t):t==='人'||t==='小狗'?'打招呼':t==='长椅'?'坐一下':t==='路灯'||t==='红绿灯'?'开关灯':'拜访'
  }
  }
  function update(dt,x,z){

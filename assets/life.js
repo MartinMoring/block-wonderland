@@ -39,11 +39,24 @@ function prepareLife(){
  extra.visible=false
  }
  })
- return ()=>{agents.forEach(dropGroup);units.forEach(g=>{delete g.userData.life;g.rotation.z=0})}
+ return ()=>{agents.forEach(dropGroup);units.forEach(g=>{for(const p of g.children)if(p.userData.stem||p.userData.crop||p.userData.leaf){p.scale.setScalar(1);p.position.y=p.userData.stem?.75:p.userData.crop?1.25:1.58}delete g.userData.life;g.rotation.z=0})}
 }
 function runLife(g,v,i,t,route){
  const state=g.userData.life
  if(!state||v.locked||v.group)return false
+ if(v.type==='菜园'){
+ const size=Math.min(1,.16+Math.max(0,performance.now()-(state.water||Infinity))/7000)
+ for(const p of g.children)if(p.userData.stem||p.userData.crop||p.userData.leaf){
+ p.scale.setScalar(size);p.position.y=.25+(p.userData.stem?.5:p.userData.crop?1:1.33)*size
+ }
+ return true
+ }
+ if(v.type==='蜜蜂'){
+ const field=units.find(o=>o.userData.life?.water)||v
+ const center=field.position||v
+ g.position.lerp(new T.Vector3(center.x+Math.sin(t)*2,1+Math.cos(t*3)*.5,center.z+Math.cos(t)*2),.04)
+ return true
+ }
  const {code,path,extra,stops,signals}=state
  const dt=Math.min(.15,t-state.prev);state.prev=t
  const night=(8+t/30)%24>=18||(8+t/30)%24<6
