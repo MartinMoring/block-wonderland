@@ -41,12 +41,13 @@ function prepareLife(){
  }
  })
  return ()=>{agents.forEach(dropGroup);units.forEach(g=>{for(const p of g.children)if(p.userData.stem||p.userData.crop||p.userData.leaf){p.scale.setScalar(1);p.position.y=p.userData.stem?.75:p.userData.crop?1.25:1.58}for(const p of g.children)if(p.userData.slide)p.position.x=p.userData.slide*.94
- if(g.userData.life?.on)g.children[1].material.emissive.setHex(0)
+ if(g.userData.life?.on&&g.children[1])g.children[1].material.emissive.setHex(0)
  delete g.userData.life;g.rotation.z=0})}
 }
 function runLife(g,v,i,t,route){
  const state=g.userData.life
  if(!state||v.locked||v.group)return false
+ const dt=Math.min(.15,t-state.prev);state.prev=t
  if(['自动门','齿轮'].includes(v.type)){
  const nearby=state.switches.filter(o=>o.position.distanceTo(g.position)<8)
  const on=nearby.length?nearby.some(o=>o.userData.life?.on):v.type==='齿轮'||window.playerPosition?.distanceTo(g.position)<4
@@ -68,7 +69,7 @@ function runLife(g,v,i,t,route){
  return true
  }
  const {code,path,extra,stops,signals}=state
- const dt=Math.min(.15,t-state.prev);state.prev=t
+
  const night=(8+t/30)%24>=18||(8+t/30)%24<6
  if(extra)extra.visible=false
  if(v.type==='树'||v.type==='松树'){g.rotation.z=.045*Math.sin(t*2+v.x);g.scale.setScalar((v.scale||1)*(.75+.25*Math.min(1,t/45)))}

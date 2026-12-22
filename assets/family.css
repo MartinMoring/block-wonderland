@@ -78,3 +78,9 @@ button{transition:transform .12s}
 
 .report49 p{font-size:min(2vw,18px);margin:8px;text-align:left}
 #lanPanel small{display:block;margin:8px;color:#3b6462}
+#questTabs button.selected53{background:#216f65;color:white}
+#questCards{display:grid;grid-template-columns:repeat(3,1fr);margin:10px 0}
+#questCards button{background:#d5e9e0;min-height:11vh;color:#264f53}
+#questCards button:nth-child(3n+2){background:#dce8f5}
+#questCards button:nth-child(3n){background:#f7e4ba}
+#questTabs button{font-size:min(1.9vw,17px)}

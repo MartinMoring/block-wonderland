@@ -25,8 +25,21 @@ function checkpoint(q,complete){
 quest('小镇向导',[['树','寻找大树','两棵树又种三棵，共几棵？','5',['4','6'],'从二往后数三次'],['小房子','拜访邻居','哪一个字表示家？','家',['云','草'],'宝盖头下有个豕']])
 function gameMenu(){
  const pane=roomPanel('选择玩法')
- explain(pane,'可以随时结束。赛车按放置顺序经过旗门，房主发起联机比赛。')
- games.forEach((name,i)=>button(pane,name,()=>startGame(i+1),'game'+(i+1)))
+ const sections=[
+ ['小镇帮手',[10,11,12,13,14,15],'走到标记旁解决问题。推荐世界「亲子探索营」。'],
+ ['驾驶救援',[1,2,3,6],'赛车按旗门顺序通过，联机时由房主发起。'],
+ ['发现自然',[16,17,18,9],'去探索营认识植物、恐龙和机械。'],
+ ['益智游戏',[4,5,7,8],'捉迷藏需要联机，棋盘比赛由两人轮流操作。']]
+ const tabs=document.createElement('div'),grid=document.createElement('div')
+ tabs.id='questTabs';grid.id='questCards';pane.append(tabs,grid)
+ function choose(index){
+ const [,ids,tip]=sections[index]
+ explain(pane,tip);grid.replaceChildren()
+ Array.from(tabs.children).forEach((b,i)=>b.classList.toggle('selected53',i===index))
+ for(const id of ids)button(grid,games[id-1],()=>startGame(id),'game'+id)
+ }
+ sections.forEach(([label],i)=>button(tabs,label,()=>choose(i)))
+ choose(0)
  if(game)button(pane,'结束游戏',()=>{endGame();dismiss()})
  button(pane,'返回',dismiss)
 }

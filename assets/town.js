@@ -1,3 +1,9 @@
+function captureWorld(){
+ if(!db)return
+ const c=document.createElement('canvas');c.width=288;c.height=150
+ r.render(s,cam);c.getContext('2d').drawImage(el,0,0,288,150)
+ writeRecord('cover.'+activeWorld.id,c.toDataURL('image/jpeg',.78))
+}
 const tileCache=new Map(),shapePool=new Map()
 function shape52(key,make){
  if(shapePool.has(key))return shapePool.get(key)
@@ -191,7 +197,7 @@ function initTown(){library=[paperItem,fireItem,...library]
  button(bar,'↶ 撤销',()=>{if(past.length){city=JSON.parse(past.pop());refresh()}},'revert')
  button(bar,'转向',()=>{if(selected<0)return say('先点一个模型');remember();let v=city[selected];v.q=(v.q+1)%4;locate(units[selected],v);mark(selected);commit()},'spin')
  button(bar,'移除',()=>{if(selected<0)return say('先点一个模型');remember();city.splice(selected,1);refresh()},'removeBtn')
- const worlds=button(bar,'切换世界 ▾',()=>{if(!visiting)captureWorld()
+ const worlds=button(bar,'切换世界 ▾',()=>{if(!visiting)try{captureWorld()}catch{console.warn('无法生成封面')}
  if(storeList(cityKey,city))navigateTo('')},'realmBtn')
  bar.insertBefore(worlds,$('revert'))
  const heightBox=document.createElement('div');heightBox.id='heightBox';heightBox.hidden=true

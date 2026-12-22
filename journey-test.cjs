@@ -28,6 +28,18 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {family.parents();$('author50').click();$('lanPanel').querySelectorAll('input').forEach((b,i)=>b.value='题'+i);$('save50').click();dismiss();family.home();check($('fCustom'));$('fBack').click()}
  {backups();check($('export51'));dismiss();const saved=JSON.parse(vault.get(await snapshot()));check(saved.entries.length===1)}
  {let a=model({type:'树',x:0,z:0,q:0}),b=model({type:'树',x:1,z:0,q:0});check(a.children[0].geometry===b.children[0].geometry);dropGroup(a);dropGroup(b);check(shapePool.size<=320)}
+ {
+ const original=city
+ city=planWorld(7);refresh()
+ const reset=prepareLife()
+ const get=type=>units[city.findIndex(v=>v.type===type)]
+ get('开关').userData.life.on=true
+ get('菜园').userData.life.water=performance.now()
+ units.forEach((g,i)=>runLife(g,city[i],i,.1))
+ check(get('自动门').userData.open46&&get('齿轮').rotation.y>0)
+ reset();city=original;refresh()
+ gameMenu();check($('game10'));$('questTabs').children[1].click();check($('game1'));dismiss()
+ }
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

@@ -442,12 +442,6 @@ if(town){
  bar.insertBefore(link,$('runWorld'))
 }
 
-function captureWorld(){
- if(!db)return
- const c=document.createElement('canvas');c.width=288;c.height=150
- r.render(s,cam);c.getContext('2d').drawImage(el,0,0,288,150)
- writeRecord('cover.'+activeWorld.id,c.toDataURL('image/jpeg',.78))
-}
 if(town&&!visiting){
  const go=sessionStorage.entry34;delete sessionStorage.entry34
  if(go==='games')gameMenu()

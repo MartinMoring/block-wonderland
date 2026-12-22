@@ -8,6 +8,8 @@ const relay={
  stop(){this.round=this.answer=0;$('relay42')?.remove()},
  show(code){
  this.stop();dismiss();if(!code)return
+ if(action)finish({pointerId:action.id,type:'pointercancel'})
+ mark(-1)
  this.round=code
  const box=document.createElement('div');box.id='relay42';document.body.append(box)
  const head=document.createElement('h2'),note=document.createElement('p')
