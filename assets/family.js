@@ -2,8 +2,11 @@ const family=(()=>{
  const root=document.createElement('div')
  root.id='family';root.hidden=true;document.body.append(root)
  const activities=[]
- const progress=JSON.parse(localStorage.acornTasks||'{"stars":{},"last":{},"level":0}')
- function save(){localStorage.acornTasks=JSON.stringify(progress)}
+ const child=localStorage.child50||'main'
+ const profiles=JSON.parse(localStorage.profiles50||'{"main":"小伙伴"}')
+ const key50=child==='main'?'acornTasks':'acornTasks.'+child
+ const progress=JSON.parse(localStorage[key50]||'{"stars":{},"last":{},"level":0}')
+ function save(){localStorage[key50]=JSON.stringify(progress)}
  function pick(a){
  const index=Math.floor(Math.random()*a.length)
  if(a.length<2||a.length>30)return a[index]
@@ -45,7 +48,7 @@ const family=(()=>{
  }
  function home(){
  root.scrollTop=0
- const top=shell('橡果小镇',close)
+ const top=shell(child==='main'?'橡果小镇':profiles[child],close)
  const tools=element(top,'div','','fTools')
  button(tools,progress.auto?'自动难度 ⇄':progress.level?'挑战版 ⇄':'轻松版 ⇄',()=>{if(progress.auto){progress.auto=false;progress.level=0}else if(progress.level)progress.auto=true;else progress.level=1;save();home()},'fLevel')
  button(tools,duo?'亲子接力 ⇄':'自己玩 ⇄',()=>{duo=!duo;progress.duo=duo;save();home()},'fDuo')
@@ -374,8 +377,40 @@ const family=(()=>{
  const role=[1,11,12].includes(id)?'救援员':[2,3,6,15].includes(id)?'驾驶员':'探险家'
  progress.jobs??={};progress.jobs[role]=(progress.jobs[role]||0)+1;save()
  }
+ const customKey='custom50.'+child
+ const custom=JSON.parse(localStorage[customKey]||'[]')
+ function refreshCustom(){
+ const index=activities.findIndex(a=>a.id==='Custom')
+ if(index>=0)activities.splice(index,1)
+ if(custom.length)activities.push({id:'Custom',icon:'💌',color:'#eedffa',title:'家人出题',detail:'一起想一想',praise:'讲一讲你的思路。',create:()=>custom.slice(-3).map(([q,a,b,c,h])=>quiz(q,[a,b,c],h,'答案是 '+a))})
+ }
+ refreshCustom()
+ function author(){
+ const pane=roomPanel('家人出题 · 最近三题组成一轮')
+ const fields=['题目','正确答案','其他选项一','其他选项二','提示'].map((label,i)=>{
+ const input=element(pane,'input');input.placeholder=label;input.maxLength=i===0||i===4?40:10;return input
+ })
+ button(pane,'保存题目',()=>{
+ const row=fields.map(input=>input.value.trim())
+ if(row.includes('')||new Set(row.slice(1,4)).size!==3)return explain(pane,'请填完整，三个选项要不同')
+ custom.push(row);localStorage[customKey]=JSON.stringify(custom);refreshCustom();parents()
+ },'save50')
+ if(custom.length)button(pane,'移除最新题',()=>{if(confirm('移除最新一道题？')){custom.pop();localStorage[customKey]=JSON.stringify(custom);refreshCustom();author()}})
+ button(pane,'取消',parents)
+ }
  function parents(){
- const pane=roomPanel('家长中心')
+ const pane=roomPanel('家长中心 · '+profiles[child])
+ const people=element(pane,'select')
+ for(const [id,name] of Object.entries(profiles))people.add(new Option(name,id))
+ people.value=child
+ async function switchTo(id){await pending;if(!saveError){localStorage.child50=id;location.reload()}}
+ people.onchange=()=>switchTo(people.value)
+ button(pane,'新建档案',()=>{
+ const name=prompt('输入昵称，不需要真实姓名')?.trim().slice(0,8)
+ if(!name)return
+ const id=String(Date.now());profiles[id]=name;localStorage.profiles50=JSON.stringify(profiles);switchTo(id)
+ })
+ button(pane,'亲子出题',author,'author50')
  const list=element(pane,'article','','report49')
  const sorted=activities.filter(a=>progress.stars[a.id]).sort((a,b)=>progress.stars[b.id]-progress.stars[a.id])
  explain(pane,sorted.length?'最近常玩的主题：'+sorted[0].title:'完成一次小镇任务，就能看到学习记录。')

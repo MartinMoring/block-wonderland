@@ -25,6 +25,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {check(petSize47()>=1)}
  {check(quests.get(18).steps.every(([type])=>planWorld(7).some(v=>v.type===type)))}
  {family.parents();check($('lanPanel').querySelector('select'));dismiss()}
+ {family.parents();$('author50').click();$('lanPanel').querySelectorAll('input').forEach((b,i)=>b.value='题'+i);$('save50').click();dismiss();family.home();check($('fCustom'));$('fBack').click()}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')
