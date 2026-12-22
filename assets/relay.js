@@ -15,6 +15,22 @@ const relay={
  const head=document.createElement('h2'),note=document.createElement('p')
  box.append(head,note)
  if(!visiting)button(box,'结束',()=>this.stop(),'stop42')
+ if(code>=400000){
+ const blocks=code%2?[2,5,10]:[1,6,9]
+ head.textContent=visiting?'驾驶员 · 听指令点相邻格':'领航员 · 告诉伙伴如何绕开树'
+ const grid=document.createElement('div');grid.className='routeBoard';grid.style.width='fit-content';grid.style.margin='auto';box.append(grid)
+ this.answer=1
+ const draw=pos=>Array.from(grid.children).forEach((b,i)=>b.textContent=i===pos?'🚙':i===15?'🏠':!visiting&&blocks.includes(i)?'🌳':'')
+ for(let i=0;i<16;i++)button(grid,'',()=>{
+ const j=this.answer-1
+ if(!visiting||j===15||Math.abs(i%4-j%4)+Math.abs((i>>2)-(j>>2))!==1)return
+ if(blocks.includes(i)){note.textContent='有树！问问领航员。';return}
+ this.answer=i+1;draw(i);note.textContent=i===15?'到家了！':'继续前进'
+ })
+ draw(0);this.draw=draw
+ if(!visiting)button(box,'新路线',()=>this.start(4))
+ return
+ }
  if(code>=200000){
  const reverse=code>=300000,designer=reverse===visiting
  const pattern=['111010000','111101000','111010010','101101111','111110100','111100100'][code%6]
@@ -48,6 +64,12 @@ const relay={
  const host=members.get(0)
  if(visiting&&host&&host.round!==this.round)this.show(host.round)
  if(!visiting&&this.round){
+ if(this.round>=400000){
+ const car=[...members.values()].find(m=>m.round===this.round)
+ if(car)this.draw(car.answer-1)
+ if(car?.answer===16)$('relay42').querySelector('h2').textContent='导航成功！'
+ return
+ }
  const solved=[...members.values()].some(m=>m.round===this.round&&m.answer===(this.round>=200000?4:this.round%3+1))
  if(solved)$('relay42').querySelector('h2').textContent='伙伴完成了任务！'
  }

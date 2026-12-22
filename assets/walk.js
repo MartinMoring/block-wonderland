@@ -472,6 +472,7 @@ function walkExtras(){
  }
  function emote(i){emotion=i;until=performance.now()+3100;bounce();chime(500+i*65)}
  window.teamMenu=pane=>{
+ if(!running&&!visiting)button(pane,'双人导航',()=>relay.start(4),'nav73')
  if(!running&&online==='host')button(pane,'盲搭积木',()=>relay.start(2),'blindBtn43')
  if(!running&&online==='host')button(pane,'亲子调度',()=>relay.start(1),'dispatch42')
  const box=document.createElement('div');box.id='team22';pane.append(box)

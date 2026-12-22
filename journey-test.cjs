@@ -59,6 +59,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {for(const l of labs.slice(1))check(l[6](2,8)[4].includes('svg'))}
  {programEditor(()=>{},{});check($('lanPanel').textContent.includes('夜晚才做下一步'));dismiss()}
  {guide72();check($('lanPanel').textContent.includes('果果'));dismiss()}
+ {relay.show(400000);check($('relay42').querySelectorAll('.routeBoard button').length===16);relay.stop()}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')
