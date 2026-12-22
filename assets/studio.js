@@ -33,7 +33,7 @@ function studio(){
  const tool=document.createElement('div');tool.id='toolRow';document.body.append(tool)
  const panel=$('heightBox')
  function add(id,text,fn,parent=tool){return button(parent,text,fn,id)}
- const lock=()=>Array.from(chosen).some(i=>city[i]?.locked)
+ const lock=()=>Array.from(chosen).some(i=>city[i]?.locked||window.isReserved?.(city[i]?.uid))
  function family(i){return city[i].group?city.flatMap((v,j)=>v.group===city[i].group?[j]:[]):[i]}
  function showSet(){
  for(let helper of outlines){s.remove(helper);helper.geometry.dispose();helper.material.dispose()}
@@ -184,6 +184,13 @@ $('spin').onclick=()=>edit(items=>{
  units.forEach((g,i)=>{
  const v=city[i],type=v.type
  if(window.adventure?.controlled(i))return
+ if(!v.locked&&!v.group&&g.children[0]?.userData.motion){
+ const motion=g.children[0].userData.motion
+ if(motion===1)g.position.y=altitude(v)+.105+Math.abs(Math.sin(t*3))*.9
+ if(motion===2)g.rotation.y=v.q*Math.PI/2+t
+ if(motion===3){g.position.x=v.x+Math.sin(t*.8)*3;g.position.y=altitude(v)+1.4+Math.sin(t*2)*.6}
+ return
+ }
  if(!v.locked)moveParts(g,type,t);if(['热气球','直升机','小狗'].includes(type)&&!v.locked&&!v.group)g.position.y=altitude(v)+.105+(type==='小狗'?.22:.65)*Math.abs(Math.sin(t*(type==='小狗'?5:1.3)));let d=type==='人'?1.7:type==='云'?3:type==='飞机'?9:['车',fireID,'宇宙车','船'].includes(type)?5:0
  if(routes.has(i))drive(g,routes.get(i),t*(type==='人'?.45:type==='火车'?1.4:1),type===fireID)
  else if(d&&!v.locked&&!v.group){

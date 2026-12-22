@@ -152,7 +152,7 @@ function walkExtras(){
  for(let j=0;j<26;j++)mesh(new T.SphereGeometry(.105,6,5),0x45c8ff,0,0,0,spray)
  let waterUntil=0
  button(actions,'喷水',()=>{waterUntil=performance.now()+2100;chime(840)},'spray20')
- const message=button(hud,'挥手',()=>{bounce();chime(680)},'wave20')
+ const message=button(hud,'挥手',()=>emote(1),'wave20')
  let waved=0
  function bounce(){waved=performance.now()+1300}
  function hop(){
@@ -202,6 +202,11 @@ function walkExtras(){
  $('walkHint').style.visibility='visible';setTimeout(()=>$('walkHint').style.visibility='hidden',3200)
  }
  function dismount(){
+ if(passenger>=0){
+ passenger=driver=-1;hud.classList.remove('passenger22','driving');use.hidden=true
+ eye.position.x=clamp(eye.position.x+2,-bound,bound);setFlight(eye.position.y>height+1)
+ resetMotion();clear();return
+ }
  if(riding<0)return
  let g=units[riding],plane=city[riding].type==='飞机'
  const x=g.position.x+Math.cos(heading)*2.5,z=g.position.z-Math.sin(heading)*2.5
@@ -211,7 +216,7 @@ function walkExtras(){
  pitch=-.1;resetMotion();use.hidden=true
  }
  function interact(){
- if(riding>=0){dismount();return}
+ if(riding>=0||passenger>=0){dismount();return}
  if(target<0)return
  if(canDrive(target)){board(target);return}
  const t=city[target].type,g=units[target]
@@ -235,6 +240,13 @@ function walkExtras(){
  }
  }
  function update(dt,x,z){
+ if(passenger>=0){
+ const g=units[passenger]
+ eye.position.copy(g.position);eye.position.y+=height
+ chase.aspect=eye.aspect;chase.updateProjectionMatrix()
+ chase.position.copy(eye.position).add(new T.Vector3(Math.sin(yaw)*6,2-pitch*4,Math.cos(yaw)*6))
+ chase.lookAt(eye.position);return chase
+ }
  if(riding<0){
  promptNearby()
  if(!flight){
@@ -290,9 +302,98 @@ function walkExtras(){
  for(const g of avatars.values())dropGroup(g)
  avatars.clear();occupied.clear()
  }
+ const names=['🐻 小熊','🐰 小兔','🐯 小虎','🐧 企鹅','🐼 熊猫','🐱 小猫','🦊 小狐','🐳 蓝鲸']
+ const inks=['#c04033','#175bb9','#10734f'],emotes=['','👋','❤️','👏','😄','⭐']
+ const members=new Map(),tags=new Map(),highlights=new Map()
+ function clearHighlights(){
+ for(const box of highlights.values()){s.remove(box);box.geometry.dispose();box.material.dispose()}
+ highlights.clear()
+ }
+ function highlightSelections(){
+ const active=new Set()
+ if(!running&&reserved.size)city.forEach((v,i)=>{
+ if(!reserved.has(v.uid))return
+ const owner=[...members].find(([,m])=>m.ids.includes(v.uid))
+ if(!owner)return
+ active.add(v.uid)
+ let box=highlights.get(v.uid)
+ if(!box){
+ box=new T.Box3Helper(new T.Box3(),inks[owner[0]])
+ highlights.set(v.uid,box);s.add(box)
+ }
+ box.material.color.set(inks[owner[0]])
+ box.box.setFromObject(units[i]).expandByScalar(.1)
+ })
+ for(const [uid,box] of highlights)if(!active.has(uid)){
+ s.remove(box);box.geometry.dispose();box.material.dispose();highlights.delete(uid)
+ }
+ }
+ let passenger=-1,driver=-1,emotion=0,until=0
+ const profile=()=>names[+localStorage.acornAvatar]?+localStorage.acornAvatar:who
+ const label=(id,a)=>names[a]+' · '+(id?id+'号':'房主')
+ window.isReserved=uid=>reserved.has(uid)
+ window.clearTeam=()=>{
+ for(const tag of tags.values())tag.remove()
+ clearHighlights();tags.clear();members.clear();reserved.clear();removePeers()
+ }
+ function emote(i){emotion=i;until=performance.now()+3100;bounce();chime(500+i*65)}
+ window.teamMenu=pane=>{
+ const box=document.createElement('div');box.id='team22';pane.append(box)
+ const pick=document.createElement('select');pick.id='avatar22'
+ names.forEach((name,i)=>pick.add(new Option(name,String(i))))
+ pick.selectedIndex=profile();pick.onchange=()=>localStorage.acornAvatar=pick.value
+ box.append('我 ',pick)
+ for(let i=1;i<emotes.length;i++)button(box,emotes[i],()=>{emote(i);dismiss()},'emo'+i)
+ for(let [id,other] of members){
+ const row=document.createElement('div');box.append(row)
+ row.style.color=inks[id];row.textContent=label(id,other.face)
+ button(row,'到身边',()=>{
+ const v=members.get(id)
+ if(!v)return roomDialog()
+ if(!running){focus.set(...v.xyz);orbit();awake()}
+ else if(v.pose){
+ if(!active)enter()
+ dismount();clear();resetMotion()
+ const [x,y,z]=v.xyz
+ eye.position.set(clamp(x+1.8,-bound,bound),Math.max(height,y),clamp(z,-bound,bound))
+ setFlight(y>height+1)
+ }else return say('伙伴还没进入第一人称')
+ dismiss()
+ },'goPeer'+id)
+ if(other.car>=0)button(row,'一起乘坐',()=>{
+ const v=members.get(id)
+ if(!running||!v||v.car<0||!units[v.car])return roomDialog()
+ if(!active)enter()
+ dismount();clear();resetMotion();setFlight(false)
+ driver=id;passenger=v.car;yaw=v.pose[3];pitch=-.25
+ use.hidden=false;use.textContent='下车';hud.classList.add('driving','passenger22');dismiss()
+ },'ridePeer'+id)
+ }
+ }
+ function showTag(id,other,camera){
+ let tag=tags.get(id)
+ if(!tag){tag=document.createElement('span');tag.className='peer22';tag.style.background=inks[id];document.body.append(tag);tags.set(id,tag)}
+ const p=new T.Vector3(...other.xyz)
+ p.y+=running?1.6:1
+ p.project(camera)
+ tag.hidden=p.z>1||p.z< -1||Math.abs(p.x)>1||Math.abs(p.y)>1
+ tag.style.left=Math.max(9,Math.min(91,(1+p.x)*50))+'%'
+ tag.style.top=Math.max(16,Math.min(89,(1-p.y)*50))+'%'
+ let text=label(id,other.face)
+ if(!running&&other.ids.length){
+ const obj=city.find(v=>v.uid===other.ids[0])
+ text+=' ✎ '+(library.find(a=>a.id===obj?.type)?.name||(isBrick(obj?.type)?'积木':obj?.type||''))
+ }
+ if(other.seat>=0)text+=' · 乘客'
+ tag.textContent=text+' '+(emotes[other.emoji]||'')
+ }
  function sendPose(){
  const p=eye.position,g=units[riding]
- const row=active?[p.x,p.y,p.z,yaw,riding,g?.position.x||0,g?.position.y||0,g?.position.z||0,g?.rotation.y||0,performance.now()<waved?1:0].map(v=>+v.toFixed(3)).join(','):'-'
+ const pack=v=>v.map(x=>+x.toFixed(3)).join(',')
+ const pose=active?pack([p.x,p.y,p.z,yaw,riding,g?.position.x||0,g?.position.y||0,g?.position.z||0,g?.rotation.y||0,performance.now()<waved?1:0]):'-'
+ const selection=running||visiting&&viewOnly?[]:currentSet().map(i=>city[i]?.uid).filter(Boolean).slice(0,120)
+ const center=active?p:units[selected]?.position||focus
+ const row=pose+'|'+pack([profile(),performance.now()<until?emotion:0,passenger,center.x,center.y,center.z])+'|'+selection.join('.')
  const [live,slot,...others]=roomCall('pose '+row).split(' ')
  if(slot==null)return
  who=Number(slot)
@@ -300,26 +401,44 @@ function walkExtras(){
  if(action||sent||busyTouch&&!running)return
  shade.replaceChildren();$('runWorld').click()
  }
- if(!running)return
- const seen=new Set();occupied.clear()
+ const seen=new Set();occupied.clear();members.clear();reserved.clear()
  for(let pair of others){
  const [n,values]=pair.split(':'),id=Number(n)
- if(id===who||values==='-')continue
- const v=values.split(',').map(Number)
+ if(id===who||!inks[id]||!values||values==='-')continue
+ const [body,meta,claims='']=values.split('|')
+ const fields=meta?.split(',').map(Number)
+ if(fields?.length!==6||!fields.every(Number.isFinite))continue
+ const [face,emoji,seat,...xyz]=fields
+ const other={face:names[face]?face:id,emoji,seat,xyz,ids:claims.split('.').filter(Boolean),car:-1}
+ members.set(id,other)
+ if(!running){
+ other.ids.forEach(uid=>reserved.add(uid))
+ showTag(id,other,cam);continue
+ }
+ const v=body.split(',').map(Number)
  if(v.length!==10||!v.every(Number.isFinite))continue
  const [X,Y,Z,dir,i,gx,gy,gz,rot,wave]=v
- seen.add(id)
+ other.pose=v;seen.add(id)
  const obj=avatars.get(id)||avatar(id)
- obj.visible=i<0;obj.position.set(X,Y-height+(wave?.32:0),Z)
+ obj.visible=i<0&&seat<0;obj.position.set(X,Y-height+(wave?.32:0),Z)
  obj.rotation.y=dir+Math.PI;obj.scale.setScalar(wave?1.24:1)
- if(i>=0&&units[i]&&drivable.has(city[i].type)){
+ if(i>=0&&units[i]&&drivable.has(city[i]?.type)){
  if(i===riding&&id>who)continue
  if(i===riding){dismount();say('这辆车已有驾驶员')}
  if(!occupied.has(i)){
- occupied.add(i);units[i].position.set(gx,gy,gz);units[i].rotation.y=rot;parked.add(i)
+ other.car=i;occupied.add(i);units[i].position.set(gx,gy,gz);units[i].rotation.y=rot;parked.add(i)
  }
  }
+ if(seat>=0)other.xyz[1]+=id*.65+.7
+ showTag(id,other,active?(riding>=0||passenger>=0?chase:eye):cam)
  }
+ highlightSelections()
+ if(!running&&selection.some(uid=>reserved.has(uid))){
+ if(action)finish({pointerId:action.id,type:'pointercancel'})
+ mark(-1);say('伙伴正在操作，稍后再试')
+ }
+ if(passenger>=0&&members.get(driver)?.car!==passenger)dismount()
+ for(const [id,tag] of tags)if(!members.has(id)||running&&!seen.has(id)){tag.remove();tags.delete(id)}
  for(let [id,g] of avatars)if(!seen.has(id)){dropGroup(g);avatars.delete(id)}
  }
  setInterval(()=>{if(online)sendPose()},130)
@@ -332,7 +451,7 @@ function walkExtras(){
  units.forEach(g=>{g.visible=true;g.userData.openUntil=0})
  }
  })
- return {update,hop,board,resetMotion,dismount,removePeers,controlled:i=>i===riding||parked.has(i)||occupied.has(i),get vehicle(){return riding},get who(){return who}}
+ return {update,hop,board,resetMotion,dismount,removePeers,controlled:i=>i===riding||parked.has(i)||occupied.has(i),get vehicle(){return riding},get who(){return who},get passenger(){return passenger},members}
 }
 
  window.adventure=walkExtras()

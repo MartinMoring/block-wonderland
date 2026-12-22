@@ -25,6 +25,21 @@ public final class Room implements Closeable {
  String snapshot="";
  volatile boolean exploring;
  volatile String pose="-", team="0";
+ // One owner per selected item. The first active selection retains the lease.
+ final Map<String,Integer> leases=new HashMap<>();
+ void release(int slot){leases.values().removeIf(owner->owner==slot);}
+ String claim(int slot,String row){
+   release(slot);
+   String[] parts=row.split("[|]",-1);
+   if(exploring||parts.length!=3)return row;
+   StringJoiner accepted=new StringJoiner(".");
+   for(String uid:parts[2].split("[.]")){
+     if(uid.matches("[a-z0-9-]{3,50}")&&!leases.containsKey(uid)){
+       leases.put(uid,slot);accepted.add(uid);
+     }
+   }
+   return parts[0]+"|"+parts[1]+"|"+accepted;
+ }
  synchronized String positions(int me){
    StringBuilder out=new StringBuilder(exploring?"1":"0");
    out.append(" ").append(me).append(" 0:").append(pose);
@@ -33,10 +48,10 @@ public final class Room implements Closeable {
  }
  synchronized String presence(String msg){
    String[] a=msg.split(" ",3);
-   if(a.length!=3||a[2].length()>180||!a[2].matches("[-0-9.,]+"))return "0";
+   if(a.length!=3||a[2].length()>4096||!a[2].matches("[-a-z0-9.,|]+"))return "0";
    Peer p=peers.get(a[1]);
    if(p==null)return "0";
-   p.pose=exploring?a[2]:"-";
+   p.pose=claim(p.slot,a[2]);
    return positions(p.slot);
  }
  SecretKeySpec key;
@@ -78,7 +93,7 @@ public final class Room implements Closeable {
  }
  synchronized void prune(){
    Iterator<Peer> it=peers.values().iterator();
-   while(it.hasNext())if(System.nanoTime()-it.next().seen>15000000000L)it.remove();
+   while(it.hasNext()){Peer p=it.next();if(System.nanoTime()-p.seen>15000000000L){release(p.slot);it.remove();}}
  }
  synchronized String poll(){
    if(!state.equals("HOST"))return state;
@@ -99,7 +114,7 @@ public final class Room implements Closeable {
    if(a.length!=4||!a[0].matches("[a-f0-9-]{36}"))return "BAD";
    long rev=Long.parseLong(a[1]),seq=Long.parseLong(a[2]);
    prune();Peer p=peers.get(a[0]);
-   if(seq<0){peers.remove(a[0]);return "BYE";}
+   if(seq<0){if(p!=null)release(p.slot);peers.remove(a[0]);return "BYE";}
    if(p==null){if(peers.size()>=2)return "FULL";p=new Peer();p.slot=1;for(Peer other:peers.values())if(other.slot==1)p.slot=2;peers.put(a[0],p);}
    p.seen=System.nanoTime();
    if(seq>p.ack&&!a[3].isEmpty()&&p.patch.isEmpty())p.patch=seq+" "+a[3];
@@ -163,12 +178,21 @@ public final class Room implements Closeable {
      case "explore":
        if(state.equals("HOST")){
          exploring=args[1].equals("1");
-         pose="-";for(Peer p:peers.values())p.pose="-";
+         leases.clear();pose="-";for(Peer p:peers.values())p.pose="-";
        }
        break;
      case "pose":
-       pose=args[1];
+       pose=state.equals("HOST")?claim(0,args[1]):args[1];
        return state.equals("HOST")?positions(0):team;
+     case "allowed":{
+       Peer p=peers.get(args[1]);
+       if(p==null)return "no";
+       if(args.length==3)for(String uid:args[2].split("[.]")){
+         Integer owner=leases.get(uid);
+         if(owner!=null&&owner!=p.slot)return "no";
+       }
+       return "yes";
+     }
      case "status":return state+" "+info;
      case "poll":return poll();
      case "push":publish(input.substring(5));break;

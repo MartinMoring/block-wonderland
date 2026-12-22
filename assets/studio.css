@@ -114,3 +114,23 @@ button{border-radius:13px;background:var(--paper);box-shadow:0 3px 0 #28363b29}
 #tabs20 button{font-size:min(1.75vw,16px)}
 #tabs20 .on{color:white;background:#177969}
 #maker{max-width:95vw}
+#drawPane{width:min(90vw,830px);display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+#drawPane h3,#drawPane p{margin:4px;font-size:min(3.8vh,17px)}
+#drawPane select,#name22{max-width:88%;padding:6px;border:1px solid #99cabc;background:white;color:#235553;border-radius:12px;font:inherit;font-size:min(4vh,17px)}
+#drawPane canvas{display:block;margin:4px auto;position:static;background:#e1f2ed;border-radius:16px;touch-action:none}
+#stage22 canvas{height:37vh;width:auto;max-width:100%}
+#sample22{width:28vh;height:28vh}
+#drawPane label{display:block;font-size:min(3.8vh,16px)}
+#drawPane input[type=range]{width:64%;accent-color:#148073;vertical-align:middle}
+#place22,#draw22{background:#187a6b;color:white}
+.peer22{position:fixed;z-index:2;color:white;font:bold min(3.5vh,16px) sans-serif;padding:.35em .65em;border-radius:13px;pointer-events:none;transform:translate(-50%,-100%);box-shadow:0 3px 7px #21323c38}
+.peer22:after{content:'';position:absolute;top:97%;left:45%;width:12px;height:9px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
+#team22{margin-top:8px;border-top:1px solid #dbceab;padding:6px}
+#team22 button,#team22 select{font:inherit;padding:.25em .5em;margin:3px;height:auto;border-radius:12px}
+#team22 select,#name22{user-select:text;touch-action:auto}
+.live.host #toolRow #roomBtn{display:block}
+.tour22 footer,.tour22 #selection21,.tour22 #gizmo,.connected #redo,.passenger22 #rideList,.passenger22 #honk20,.passenger22 #walkFly,.passenger22 #walkHome{display:none!important}
+#lanPanel,#drawPane{max-height:94vh;overflow:auto;touch-action:pan-y}
+#lanPanel h3,#lanPanel p{margin:4px;line-height:1.35}
+#lanPanel button,#lanPanel p,#team22,#team22 div{touch-action:pan-y}
+#lanPanel button{height:auto;min-height:34px;margin:3px;padding:.4em .75em}

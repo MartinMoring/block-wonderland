@@ -8,3 +8,5 @@ android-10/
 node_modules/
 .env*
 local.properties
+resources.zip
+*.apk.idsig

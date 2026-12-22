@@ -54,6 +54,7 @@ const img=new Image();img.draggable=false;b.prepend(img)
  }
  requestAnimationFrame(draw)
  }
+ if(!visiting)button(tabs,'画变 3D',drawingStudio,'draw22')
  for(let name of Object.keys(sets))button(tabs,name,()=>renderTab(name))
  button(tabs,'关闭',()=>shade.replaceChildren())
  renderTab('积木')

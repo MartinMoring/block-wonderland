@@ -88,7 +88,7 @@ function model(item){
  box(1.42,.58,2.6,0xf14037,0,.61,0);box(1.27,.61,1.52,0x85dafa,0,1.12,-.1);box(1.36,.13,1.6,0xffeece,0,1.44,-.1)
  for(let j of [-1,1]){box(.3,.19,.1,0xffec98,j*.43,.68,1.3);for(let l of [-1,1])mesh(new T.CylinderGeometry(.32,.32,.23,16),0x293143,j*.68,.33,l*.81,group).rotation.z=Math.PI/2}break
  default:
- let a=library.find(v=>v.id===item.type),old=m;m=a.material
+ let a=library.find(v=>v.id===item.type),old=m;if(a.drawing){group.add(drawingMesh(a));break}m=a.material
  for(let row of a.blocks){
  const part=block(row),style=row[6]
  if(style&&typeof style==='object'){
@@ -137,11 +137,17 @@ function point(e){
  if(isBrick(v.type)&&!v.group)snapBrick(e,a);locate(a.g,v);if(a.i>=0){window.dragSet?.(a,false);mark(a.i)}
 }
 function begin(e){
+ if(visiting&&viewOnly){
+ action={id:e.pointerId,x:e.clientX,y:e.clientY,angle,tilt,i:-1};return
+ }
  if(window.toolStart?.(e))return
  if(action)return
  let p=project(e);if(!p)return
  let a=action={id:e.pointerId,x:e.clientX,y:e.clientY,start:p,center:focus.clone(),angle,tilt,i:-1,offset:new T.Vector3()}
  s.updateMatrixWorld();let hit=ray.intersectObjects(units,true)[0],i=hit?units.indexOf(hit.object.parent):-1
+ if(i>=0&&choice==null&&online&&city.some((v,j)=>(j===i||v.group&&v.group===city[i].group)&&reserved.has(v.uid))){
+ action=null;say('伙伴正在操作这个模型');return
+ }
  if(i>=0&&choice==null&&window.toolHit?.(i)){action=null;return}
  if(choice!=null){a.v={type:choice,x:0,z:0,q:0};a.g=model(a.v);s.add(a.g);point(e)}
  else if(i>=0){a.i=i;mark(i);a.v={...city[i]};a.g=units[i];a.offset.set(p.x-a.v.x,0,p.z-a.v.z)}
