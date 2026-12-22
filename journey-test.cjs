@@ -54,6 +54,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {trade65('番茄',3);check($('lanPanel').textContent.includes('10'));dismiss()}
  {kitchen66();check($('lanPanel').textContent.includes('上菜'));dismiss()}
  {link67(0);check($('lanPanel'));dismiss()}
+ {experiment(0);$('lanPanel').querySelector('button').click();check($('experiment').querySelector('svg'));dismiss()}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

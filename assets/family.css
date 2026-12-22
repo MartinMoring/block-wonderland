@@ -84,3 +84,5 @@ button{transition:transform .12s}
 #questCards button:nth-child(3n+2){background:#dce8f5}
 #questCards button:nth-child(3n){background:#f7e4ba}
 #questTabs button{font-size:min(1.9vw,17px)}
+
+#experiment svg{height:24vh;max-width:85vw}#experiment label{display:block}#experiment input{width:40vw;vertical-align:middle;touch-action:none}#experiment p{max-width:75vw}

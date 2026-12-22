@@ -134,7 +134,7 @@ function worldUI(){
  shade.innerHTML='<section><h3>世界菜单</h3></section>'
  const p=shade.firstChild
  function row(label,fn){button(p,label,()=>{shade.replaceChildren();fn()})}
- row('玩法',gameMenu);row('视角',views);row('天气',weatherMenu)
+ row('玩法',gameMenu);row('科学实验室',lab68);row('视角',views);row('天气',weatherMenu)
  if(!visiting||!viewOnly)row('框选',boxSelect)
  if(!online){row('双人比赛',()=>$('raceOpen').click());row('清空世界',()=>clearBtn.click())}
  if($('roomBtn'))row(online?'共建房间':'三人共建',roomDialog)
