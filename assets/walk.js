@@ -365,7 +365,7 @@ function walkExtras(){
  function promptNearby(){
  target=-1;let best=4.5
  city.forEach((v,i)=>{
- if(v.role!=='房屋'&&!canDrive(i)&&!['传送门','开关','菜园','人','小狗','长椅','路灯','红绿灯',...houses,paperID].includes(v.type))return
+ if(v.role!=='房屋'&&!canDrive(i)&&!['四合院','传送门','开关','菜园','人','小狗','长椅','路灯','红绿灯',...houses,paperID].includes(v.type))return
  const p=units[i].position,d=units[i].userData.entry?.distanceToPoint(eye.position)??Math.hypot(p.x-eye.position.x,p.z-eye.position.z,p.y+1-eye.position.y)
  if(d<best){best=d;target=i}
  })

@@ -1,7 +1,7 @@
 const landscapes=['隆起','下挖','平整','森林','花草','沙滩','桥梁']
 tiles.push('地势','桥梁','森林','花草')
 traffic.push('挖掘机')
-fixtures.push('传送门','水厂','发电站','齿轮','开关','自动门','菜园','蜜蜂')
+fixtures.push('四合院','牌楼','红灯笼','传送门','水厂','发电站','齿轮','开关','自动门','菜园','蜜蜂')
 fixtures.push('恐龙','赛道旗')
 let floorMesh,lines23,heights=new Map()
 function elevation(x,z){
@@ -50,6 +50,27 @@ function landscapeModel(item,group,B,S){
  if(type==='星星奖杯')for(let n=0;n<5;n++)B(.3,1.42,.32,0xffc341,0,1.42,0).rotation.z=n*Math.PI/5
  if(type==='彩虹奖牌')[0xef9079,0xf1cc61,0x86c392,0x79bce0].forEach((c,i)=>S(.67-.13*i,c,0,1.35,.16*i))
  if(type==='金色橡果'){S(.57,0xf6b941,0,1.12,0);B(1.22,.28,1.2,0x965a39,0,1.55,0);B(.16,.33,.16,0x664031,0,1.8,0)}
+ return true
+ }
+ if(['四合院','牌楼','红灯笼'].includes(type)){
+ const red=0xbd4436,roof=0x3b5866
+ if(type==='红灯笼'){
+ B(.12,3,.12,roof,0,1.5,0);B(1.3,.12,.12,roof,.5,3,0)
+ S(.5,red,.94,2.35,0).scale.y=1.2
+ B(.12,.48,.12,0xffc84c,.94,1.6,0);return true
+ }
+ const wall=(x,z,w)=>{
+ if(type==='四合院')B(w,2.3,1.7,0xffefce,x,1.15,z)
+ for(const side of [-1,1]){
+ B(.24,2.65,.24,red,x+side*(w/2-.25),1.32,z+.9)
+ B(w+1,.18,1.55,roof,x,2.83,z+side*.65).rotation.x=side*.37
+ B(.55,.22,2.55,roof,x+side*(w/2+.44),2.86,z).rotation.z=side*.36
+ }
+ B(w+.6,.22,.22,roof,x,3.18,z)
+ B(1.82,.58,.14,red,x,2.14,z+1)
+ }
+ if(type==='牌楼')wall(0,0,5)
+ else{wall(0,-2.6,7);for(const d of [-1,1]){wall(d*2.7,2.4,2);B(1.6,2,4,0xfff0da,d*3,1,0);B(2,.25,4,roof,d*3,2.1,0)}}
  return true
  }
  if(type==='传送门'){
