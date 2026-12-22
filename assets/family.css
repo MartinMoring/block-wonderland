@@ -1,0 +1,20 @@
+#family{position:fixed;inset:0;z-index:30;color:#254755;background:radial-gradient(ellipse 80% 30% at 90% 110%,#bfdfc4 99%,transparent),radial-gradient(ellipse 80% 34% at 12% 110%,#d6ead2 99%,transparent),linear-gradient(#e2f4f6,#fff9e6);display:flex;flex-direction:column;align-items:center;padding:2vh 4vw;overflow:auto}
+#family[hidden]{display:none}
+#family,#family *{touch-action:pan-y}
+#family button{background:#fffdf6;border-radius:17px;min-height:40px;font-size:clamp(14px,2.1vw,21px);box-shadow:0 4px 0 #28445b1c;padding:0 1em}
+#family button:active{transform:translateY(2px)}
+.fTop{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:1080px;font-size:min(3vw,24px)}
+.fMain,.fPlay,.fEnd{margin:auto;width:min(100%,980px);text-align:center;padding:1vh 0 3vh}
+#family h2{font-size:clamp(18px,3vw,30px);margin:2vh 0 3vh}
+.fGrid,.fAnswers,.fHelp,.fArea{display:flex;align-items:center;justify-content:center;gap:1.4vw;flex-wrap:wrap}
+#family .fGrid button{height:26vh;min-height:92px;width:21%;display:grid;align-content:center;gap:1vh;padding:.2em}
+.fGrid span,.fEnd span{font-size:min(8vh,46px)}
+.fGrid small,.fPlay small{font-size:clamp(12px,1.65vw,17px);color:#405d66}
+#family .fAnswers button{min-width:17vw;height:22vh;font-size:clamp(18px,2.7vw,32px);padding:0 .75em}
+.fHelp{margin-top:4vh;min-height:12vh}
+.fHelp div{max-width:64vw}
+#family .good,#family .fPrimary,#familyBtn{background:#146e63;color:white}
+#family .retry{background:#ffe2ba}
+.connected #familyBtn{display:none}
+.town nav #familyBtn{background:#ffe1a9;color:#624320}
+@media(max-width:700px){.town nav button{padding:0 .55em}}
