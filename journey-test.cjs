@@ -50,6 +50,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {const g=new T.Group();resident61(g,{home:{x:1,z:1}},420,0);check(!g.visible)}
  {check(!window.crowd62)}
  {check(fixtures.includes('水厂'))}
+ {check(ripe64({userData:{life:{water:performance.now()-8000}}}))}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

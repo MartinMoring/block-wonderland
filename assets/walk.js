@@ -238,7 +238,7 @@ function walkExtras(){
  addAction('回家',spawn)
  }
  if(!inside){
- addAction('游戏玩法',gameMenu)
+ addAction('果蔬背包',market64);addAction('游戏玩法',gameMenu)
  addAction('发出警报',()=>{alarmUntil=performance.now()+30000;chime(880);say('警报已发出')})
  }
  addAction('继续',()=>{})
@@ -346,6 +346,7 @@ function walkExtras(){
  if(canDrive(target)){board(target);return}
  const t=city[target].type,g=units[target]
  if(t==='开关'){g.userData.life.on=!g.userData.life.on;g.children[1].material.emissive.setHex(g.userData.life.on?0x66ff55:0);chime();return}
+ if(t==='菜园'&&ripe64(g)){harvest64(g);return}
  if(t==='菜园'){g.userData.life.water=performance.now();chime();say('浇好水啦，看看它怎样长大！');return}
  if(t==='路灯'||t==='红绿灯'){g.visible=!g.visible;chime(510)}
  else if(t==='人'||t==='小狗'){bounce();chime(760);g.rotation.y+=Math.PI}
@@ -363,7 +364,7 @@ function walkExtras(){
  use.hidden=target<0
  if(target>=0){
  const t=city[target].type
- use.textContent=t==='开关'?'按开关':t==='菜园'?'浇水':canDrive(target)?'驾驶'+(city[target].role||(t===fireID?'消防车':t)):t==='人'||t==='小狗'?'打招呼':t==='长椅'?'坐一下':t==='路灯'||t==='红绿灯'?'开关灯':'拜访'
+ use.textContent=t==='开关'?'按开关':t==='菜园'?(ripe64(units[target])?'采摘':'浇水'):canDrive(target)?'驾驶'+(city[target].role||(t===fireID?'消防车':t)):t==='人'||t==='小狗'?'打招呼':t==='长椅'?'坐一下':t==='路灯'||t==='红绿灯'?'开关灯':'拜访'
  }
  }
  function update(dt,x,z){
