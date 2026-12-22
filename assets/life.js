@@ -40,11 +40,20 @@ function prepareLife(){
  extra.visible=false
  }
  })
- return ()=>{agents.forEach(dropGroup);units.forEach(g=>{for(const p of g.children)if(p.userData.stem||p.userData.crop||p.userData.leaf){p.scale.setScalar(1);p.position.y=p.userData.stem?.75:p.userData.crop?1.25:1.58}delete g.userData.life;g.rotation.z=0})}
+ return ()=>{agents.forEach(dropGroup);units.forEach(g=>{for(const p of g.children)if(p.userData.stem||p.userData.crop||p.userData.leaf){p.scale.setScalar(1);p.position.y=p.userData.stem?.75:p.userData.crop?1.25:1.58}for(const p of g.children)if(p.userData.slide)p.position.x=p.userData.slide*.94
+ if(g.userData.life?.on)g.children[1].material.emissive.setHex(0)
+ delete g.userData.life;g.rotation.z=0})}
 }
 function runLife(g,v,i,t,route){
  const state=g.userData.life
  if(!state||v.locked||v.group)return false
+ if(['自动门','齿轮'].includes(v.type)){
+ const nearby=units.filter((o,j)=>city[j].type==='开关'&&o.position.distanceTo(g.position)<8)
+ const on=nearby.length?nearby.some(o=>o.userData.life?.on):v.type==='齿轮'||window.playerPosition?.distanceTo(g.position)<4
+ if(v.type==='齿轮'){if(on)g.rotation.y+=dt*1.8}
+ else {g.userData.open46=on;for(const p of g.children)if(p.userData.slide)p.position.x=p.userData.slide*(on?2.94:.94)}
+ return true
+ }
  if(v.type==='菜园'){
  const size=Math.min(1,.16+Math.max(0,performance.now()-(state.water||Infinity))/7000)
  for(const p of g.children)if(p.userData.stem||p.userData.crop||p.userData.leaf){

@@ -1,7 +1,7 @@
 const landscapes=['隆起','下挖','平整','森林','花草','沙滩','桥梁']
 tiles.push('地势','桥梁','森林','花草')
 traffic.push('挖掘机')
-fixtures.push('菜园','蜜蜂')
+fixtures.push('齿轮','开关','自动门','菜园','蜜蜂')
 fixtures.push('恐龙','赛道旗')
 let floorMesh,lines23,heights=new Map()
 function elevation(x,z){
@@ -51,6 +51,15 @@ function landscapeModel(item,group,B,S){
  if(type==='彩虹奖牌')[0xef9079,0xf1cc61,0x86c392,0x79bce0].forEach((c,i)=>S(.67-.13*i,c,0,1.35,.16*i))
  if(type==='金色橡果'){S(.57,0xf6b941,0,1.12,0);B(1.22,.28,1.2,0x965a39,0,1.55,0);B(.16,.33,.16,0x664031,0,1.8,0)}
  return true
+ }
+ if(type==='齿轮'){
+ for(let i=0;i<8;i++)B(.28,.4,2.1,0xf4b85a,0,.42,0).rotation.y=i*Math.PI/8
+ S(.5,0x52748a,0,.58,0);return true
+ }
+ if(type==='开关'){B(1,.5,1,0x456780,0,.25,0);S(.35,0xe67552,0,.56,0);return true}
+ if(type==='自动门'){
+ for(const d of [-1,1]){B(.28,3,.32,0x4d7589,d*2,1.5,0);B(1.85,2.8,.2,0x75bea6,d*.94,1.4,0).userData.slide=d}
+ B(4.4,.28,.38,0xf0af50,0,3,0);return true
  }
  if(type==='菜园'){
  B(3,.28,3,0xab7246,0,.14,0)
