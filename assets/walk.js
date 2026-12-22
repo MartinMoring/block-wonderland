@@ -151,15 +151,19 @@ function walkExtras(){
  const [skin,shirt,hair]=JSON.parse(localStorage.hero23||'[0,0,0]')
  hero.children[0].material.color.setHex([0xeb603c,0x247ad6,0x60962e,0xe56bbe][shirt])
  for(let i of [1,4,6])hero.children[i].material.color.setHex([0xffcb91,0xbb7851,0x754030][skin])
+ const hat=JSON.parse(localStorage.hero23||'[]')[3]
+ if(hat){const color=hat===1?0xef9c52:0x429897
+ mesh(new T.CylinderGeometry(.42,.48,.26,20),color,0,2.14,0,hero)
+ mesh(new T.CylinderGeometry(.58,.58,.06,20),color,0,2,0,hero)}
  const cap=hero.children[2];cap.scale.y=[1,.65,1.32][hair];cap.material.color.setHex([0x492317,0x191731,0xf4b32e][hair])
  if(hair===2)mesh(new T.SphereGeometry(.22,10,8),0xf4b32e,0,2.18,-.14,hero)
  }
  function wardrobe(){
  shade.innerHTML='<section><h3>我的小人</h3></section>'
  const pane=shade.firstChild,style=JSON.parse(localStorage.hero23||'[0,0,0]')
- for(const [i,list] of [['浅肤色','小麦色','深肤色'],['橘红衣','海蓝衣','草绿衣','粉色衣'],['栗色短发','黑色平头','金色丸子头']].entries()){
+ for(const [i,list] of [['浅肤色','小麦色','深肤色'],['橘红衣','海蓝衣','草绿衣','粉色衣'],['栗色短发','黑色平头','金色丸子头'],['不戴帽','橘子帽','薄荷帽']].entries()){
  const select=document.createElement('select');pane.append(select)
- list.forEach(name=>select.add(new Option(name)));select.selectedIndex=style[i]
+ list.forEach(name=>select.add(new Option(name)));select.selectedIndex=style[i]||0
  select.onchange=()=>style[i]=select.selectedIndex
  }
  button(pane,'穿好啦',()=>{localStorage.hero23=JSON.stringify(style);character();third=true;dismiss()})
@@ -215,13 +219,22 @@ function walkExtras(){
  }else if(riding<0&&passenger<0){
  addAction(third?'第一人称':'第三人称',()=>third=!third)
  addAction('装扮小人',wardrobe)
- addAction(pet?'送小狗回家':'小狗跟随',()=>{if(pet){dropGroup(pet);pet=null}else{pet=model({type:'小狗',x:0,z:0,q:0});s.add(pet);pet.position.copy(eye.position)}})
+ addAction(pet?'送小狗回家':'小狗跟随',()=>{if(pet){dropGroup(pet);pet=null}else{pet=model({type:'小狗',x:0,z:0,q:0});pet.scale.setScalar(petSize47());s.add(pet);pet.position.copy(eye.position)}})
  addAction(heldItem?'放下':'拿起附近积木',()=>{
  if(heldItem){heldItem.position.y=Math.max(0,elevation(heldItem.position.x,heldItem.position.z))+.105;heldItem=null;return}
  const i=city.findIndex((v,i)=>isBrick(v.type)&&!v.locked&&!v.group&&units[i].position.distanceTo(eye.position)<4)
  if(i<0)return say('请靠近一块积木')
  heldItem=units[i];heldItem.userData.carried=true
  })
+ if(pet){
+ const key='pet47.'+(localStorage.child50||'main')
+ const care=JSON.parse(localStorage[key]||'{"count":0}')
+ for(const verb of ['喂小狗','陪它玩'])addAction(verb,()=>{
+ if(care.last===verb)return say('换一种陪伴方式吧')
+ care.last=verb;care.count++;localStorage[key]=JSON.stringify(care)
+ pet.scale.setScalar(1+Math.min(.4,care.count*.04));chime(700);say('小狗很开心 · 亲密度 '+care.count)
+ })
+ }
  addAction('回家',spawn)
  }
  if(!inside){
@@ -587,3 +600,5 @@ function walkExtras(){
  window.previewFrame=()=>render()||prior()
 }
 
+
+function petSize47(){return 1+Math.min(.4,JSON.parse(localStorage['pet47.'+(localStorage.child50||'main')]||'{"count":0}').count*.04)}

@@ -22,6 +22,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {for(const type of ['菜园','蜜蜂']){let g=model({type,x:0,z:0,q:0});check(g.children.length>2);dropGroup(g)}}
  {let o={};programEditor(fn=>fn([o]),o);$('lanPanel').querySelector('button').click();$('save45').click();check(o.program[0]===0)}
  {const g=model({type:'自动门',x:0,z:0,q:0});check(g.children.length===5);dropGroup(g)}
+ {check(petSize47()>=1)}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')
