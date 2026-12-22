@@ -6,11 +6,12 @@ function behaviorEditor(edit){
  list.forEach(name=>b.add(new Option(name)));b.selectedIndex=n||0
  return b
  }
+ button(pane,'拼动作',()=>programEditor(edit,v),'program45')
  const when=select(['运行时','白天','夜晚','收到警报'],v.rule?.[0])
  const what=select(rules23,v.rule?.[1])
  const steps=['使用默认行为','停在原地','旋转一周 → 重复','向上跳 → 落地','前进 → 返回','出发 → 房屋喷水 → 返回消防站','去小房子 → 接病人 → 医院','站牌停车 → 学校下车','小房子 → 学校 → 商场 → 回家','跑道 → 飞行 → 降落','水面航行 → 靠岸']
  what.onchange=()=>explain(pane,steps[what.selectedIndex]);what.onchange()
- button(pane,'保存规则',()=>{dismiss();edit(items=>items.forEach(v=>v.rule=[when.selectedIndex,what.selectedIndex]))})
+ button(pane,'保存规则',()=>{dismiss();edit(items=>items.forEach(v=>{delete v.program;v.rule=[when.selectedIndex,what.selectedIndex]}))})
  button(pane,'返回',dismiss)
 }
 let alarmUntil=0
@@ -65,6 +66,19 @@ function runLife(g,v,i,t,route){
  if(houses.includes(v.type))for(const p of g.children)if(p.userData.behavior==='窗')p.material.emissive.setHex(night?0xffbb53:0)
  const condition=v.rule?.[0]
  if(condition===1&&night||condition===2&&!night||condition===3&&performance.now()>alarmUntil)return true
+ if(v.program?.length){
+ if(t>= (state.next||0)){
+ const index=state.index||0,action=v.program[index]
+ state.index=(index+1)%v.program.length
+ state.next=t+(action===3?2:.65)
+ if(action===0){g.position.x=T.MathUtils.clamp(g.position.x+Math.sin(g.rotation.y),-edge,edge);g.position.z=T.MathUtils.clamp(g.position.z+Math.cos(g.rotation.y),-edge,edge)}
+ if(action===1)g.rotation.y+=Math.PI/2
+ if(action===2)g.rotation.y-=Math.PI/2
+ if(action===4&&window.playerPosition?.distanceTo(g.position)<5)chime(550)
+ if(action===5)g.position.set(v.x,altitude(v)+.105,v.z)
+ }
+ return true
+ }
  if(code===1)return true
  if(code===2){g.rotation.y=v.q*Math.PI/2+t;return true}
  if(code===3){g.position.y=altitude(v)+.105+Math.abs(Math.sin(t*3));return true}
@@ -108,4 +122,18 @@ function runLife(g,v,i,t,route){
  })
  }else if(extra){extra.visible=f===1;extra.position.copy(g.position);extra.position.x+=1.2+Math.sin(phase*12)}
  return true
+}
+
+function programEditor(edit,v){
+ const pane=roomPanel('拼动作 · 循环执行'),ops=[...(v.program||[])]
+ const names=['前进一格','左转','右转','等待两秒','靠近时响铃','回原位']
+ const trigger=document.createElement('select')
+ ;['开始','白天','夜晚','警报'].forEach(s=>trigger.add(new Option(s)))
+ trigger.selectedIndex=v.rule?.[0]||0;pane.append(trigger)
+ const preview=()=>explain(pane,ops.map(i=>names[i]).join(' → ')||'点下方积木，最多 16 步')
+ names.forEach((name,i)=>button(pane,name,()=>{if(ops.length<16)ops.push(i);preview()}).style.background=i===4?'#dfd6f3':'#cbe4f4')
+ button(pane,'重复一遍',()=>{if(ops.length<=8)ops.push(...ops);preview()})
+ button(pane,'退一步',()=>{ops.pop();preview()})
+ button(pane,'保存',()=>{dismiss();edit(items=>items.forEach(o=>{o.program=ops;o.rule=[trigger.selectedIndex,0]}))},'save45')
+ button(pane,'取消',dismiss);preview()
 }
