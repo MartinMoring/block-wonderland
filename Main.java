@@ -5,6 +5,19 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import java.io.*;
 public class Main extends android.app.Activity {
+ private android.speech.tts.TextToSpeech voice;
+ private String words;
+ private void narrate(String text){
+   words=text;
+   if(voice!=null){voice.stop();if(!words.isEmpty())voice.speak(words,1,null,"read");return;}
+   if(text.isEmpty())return;
+   voice=new android.speech.tts.TextToSpeech(this,status->runOnUiThread(()->{
+     if(voice==null)return;
+     if(status==0&&voice.setLanguage(java.util.Locale.SIMPLIFIED_CHINESE)>=0){
+       voice.setSpeechRate(.86f);narrate(words);
+     }else{voice.shutdown();voice=null;android.widget.Toast.makeText(this,"请安装中文语音包",0).show();}
+   }));
+ }
  private Room room;
  private ValueCallback<Uri[]> pending;
  private Uri shot;
@@ -77,6 +90,7 @@ public class Main extends android.app.Activity {
        return true;
      }
      public boolean onJsPrompt(WebView v,String url,String msg,String value,JsPromptResult result){
+       if("acorn.read".equals(msg)){narrate(value);result.confirm("");return true;}
        if("acorn.photo.done".equals(msg)){finishPhoto();result.confirm("");return true;}
        if(!"acorn.room".equals(msg)||!url.split("#")[0].equals("file:///android_asset/index.html"))return false;
        try{result.confirm(call(value));}catch(Exception e){result.confirm("ERROR");}
@@ -91,6 +105,6 @@ public class Main extends android.app.Activity {
    setContentView(w);
    w.loadUrl("file:///android_asset/index.html");
  }
- protected void onDestroy(){finishPhoto();if(room!=null)room.close();super.onDestroy();}
+ protected void onDestroy(){if(voice!=null){voice.shutdown();voice=null;}finishPhoto();if(room!=null)room.close();super.onDestroy();}
  public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)getWindow().getDecorView().setSystemUiVisibility(5894);}
 }

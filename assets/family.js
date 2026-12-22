@@ -33,10 +33,10 @@ const family=(()=>{
  function element(parent,tag,text='',cls=''){
  const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e
  }
- function close(){root.replaceChildren();root.hidden=true;awake()}
+ function close(){read36("");root.replaceChildren();root.hidden=true;awake()}
  function shell(title,back){
  root.scrollTop=0
- root.replaceChildren();root.hidden=false
+ read36("");root.replaceChildren();root.hidden=false
  const top=element(root,'div','','fTop')
  button(top,'‹ '+(back===close?'回世界':'回小镇'),back,'fBack')
  element(top,'strong',title)
@@ -74,12 +74,13 @@ const family=(()=>{
  function show(){
  done=false
  const q=round[step],top=shell(task.icon+' '+task.title,home)
+ button(top,'🔊 读题',()=>read36(q.title),'read36')
  element(top,'b',(step+1)+' / '+round.length)
  const main=element(root,'div','','fPlay')
  element(main,'small',duo?(task.id==='Secret'?(step%2?'孩子看图描述 · 大人猜':'大人看图描述 · 孩子猜'):step%2?'大人操作 · 孩子指挥':'孩子操作 · 大人读题'):'想一想，再动手')
  element(main,'h2',q.title)
  const area=element(main,'div','','fArea'),help=element(main,'div','','fHelp')
- const hint=button(help,'提示',()=>{message.textContent=q.hint},'fHint')
+ const hint=button(help,'提示',()=>{message.textContent=q.hint;read36(q.hint)},'fHint')
  const message=element(help,'div',q.tip||'')
  function reply(ok,txt){
  if(done)return
@@ -371,4 +372,9 @@ if(town&&!visiting){
  if(go==='games')gameMenu()
  if(go==='family')family.home()
  if(go==='art')openGallery()
+}
+
+function read36(text){
+ if(navigator.userAgent.includes('WonderLAN'))prompt('acorn.read',text)
+ else if(window.speechSynthesis){speechSynthesis.cancel();if(text){const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=.86;speechSynthesis.speak(u)}}
 }
