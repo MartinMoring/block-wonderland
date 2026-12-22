@@ -27,6 +27,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {family.parents();check($('lanPanel').querySelector('select'));dismiss()}
  {family.parents();$('author50').click();$('lanPanel').querySelectorAll('input').forEach((b,i)=>b.value='题'+i);$('save50').click();dismiss();family.home();check($('fCustom'));$('fBack').click()}
  {backups();check($('export51'));dismiss();const saved=JSON.parse(vault.get(await snapshot()));check(saved.entries.length===1)}
+ {let a=model({type:'树',x:0,z:0,q:0}),b=model({type:'树',x:1,z:0,q:0});check(a.children[0].geometry===b.children[0].geometry);dropGroup(a);dropGroup(b);check(shapePool.size<=320)}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

@@ -2,7 +2,7 @@ let wake=0,lastDraw=0,speaker,sound=localStorage.music!=='off',running=false
 function awake(){wake=performance.now()+650}
 window.skipFrame=()=>{
  const now=performance.now()
- if(document.hidden||selecting)return true
+ if(document.hidden||selecting||$("family")?.hidden===false)return true
  if(world||running||composite||$('race')||document.body.classList.contains('paperShow')||now<wake)return false
  if(now-lastDraw<250)return true
  lastDraw=now;return false

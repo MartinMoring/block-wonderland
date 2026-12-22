@@ -1,4 +1,10 @@
-const tileCache=new Map()
+const tileCache=new Map(),shapePool=new Map()
+function shape52(key,make){
+ if(shapePool.has(key))return shapePool.get(key)
+ const shape=make()
+ if(shapePool.size<320){shape.userData.pooled=true;shapePool.set(key,shape)}
+ return shape
+}
 const $=id=>document.getElementById(id),town=visiting||(!selecting&&location.hash==='#town')
 let library=visiting?incoming.models:JSON.parse(readRecord('models')||'[]'),city=visiting?incoming.items:JSON.parse(readRecord(cityKey)||'[]'),past=[],units=[],selected=-1,choice=null,action=null,tilt=.78,focus=new T.Vector3(),mode='旋转'
 function button(parent,label,fn,id){
@@ -20,8 +26,8 @@ function model(item){
  }
 
  let group=new T.Group()
- const box=(w,h,d,color,x,y,z)=>mesh(new RoundedBoxGeometry(w,h,d,1,Math.min(.09,h/4)),color,x,y,z,group)
- const ball=(rad,col,x,y,z)=>mesh(new T.SphereGeometry(rad,14,10),col,x,y,z,group)
+ const box=(w,h,d,color,x,y,z)=>mesh(shape52([w,h,d].join(),()=>new RoundedBoxGeometry(w,h,d,1,Math.min(.09,h/4))),color,x,y,z,group)
+ const ball=(rad,col,x,y,z)=>mesh(shape52("ball"+rad,()=>new T.SphereGeometry(rad,14,10)),col,x,y,z,group)
  if(landscapeModel(item,group,box,ball)){}else if(isBrick(item.type)){
  const t=brickIndex(item.type),prev=m;m=item.surface??0
  group.add(block([t,0,0,0,0,t%6]));m=prev

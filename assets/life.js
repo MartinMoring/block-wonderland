@@ -23,12 +23,12 @@ function prepareLife(){
  const runway=city.filter(v=>roadKind(v.type)==='跑道')
  const stops=city.filter(v=>['车站','站牌','学校'].includes(v.type))
  const signals=city.filter(v=>['红绿灯','十字路口','灯控斑马线'].includes(v.type))
- const agents=[]
+ const agents=[],switches=units.filter((g,i)=>city[i].type==='开关')
  city.forEach((v,i)=>{
  const g=units[i],code=v.rule?.[1]||defaults23[v.type]||0
  const path=({5:[find('消防站')||v,home],6:[hospital,home],7:[find('站牌'),school],8:[home,school,find('商场')],9:runway.length>1?[runway[0],runway.at(-1)]:[v,{x:Math.min(edge,v.x+14),z:Math.max(-edge,v.z-9)}],10:[...waters]})[code]?.filter(Boolean)
  if(code===10&&path.length>2)path.push(...path.slice(1,-1).reverse())
- const state=g.userData.life={path,code,time:0,prev:0,stop:null,signals,stops}
+ const state=g.userData.life={switches,path,code,time:0,prev:0,stop:null,signals,stops}
  if(code===5||code===6||code===7){
  const extra=new T.Group();s.add(extra);agents.push(extra);state.extra=extra
  if(code===5){
@@ -48,7 +48,7 @@ function runLife(g,v,i,t,route){
  const state=g.userData.life
  if(!state||v.locked||v.group)return false
  if(['自动门','齿轮'].includes(v.type)){
- const nearby=units.filter((o,j)=>city[j].type==='开关'&&o.position.distanceTo(g.position)<8)
+ const nearby=state.switches.filter(o=>o.position.distanceTo(g.position)<8)
  const on=nearby.length?nearby.some(o=>o.userData.life?.on):v.type==='齿轮'||window.playerPosition?.distanceTo(g.position)<4
  if(v.type==='齿轮'){if(on)g.rotation.y+=dt*1.8}
  else {g.userData.open46=on;for(const p of g.children)if(p.userData.slide)p.position.x=p.userData.slide*(on?2.94:.94)}

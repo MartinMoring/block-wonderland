@@ -49,7 +49,7 @@ function startRace(){
  for(let i=2;i<path.length-1;i+=3)if(!events[i])events[i]=[['boost','again','back','double','stop','rescue','boost','again','double'][n++%9],'幸运格']
  }
  function clean(g){
- g.traverse(p=>{if(p.isMesh&&!p.userData.reusable){p.geometry.dispose();if(p.userData.ownMap)p.material.map.dispose();p.material.dispose()}})
+ g.traverse(p=>{if(p.isMesh&&!p.userData.reusable){if(!p.geometry.userData?.pooled)p.geometry.dispose();if(p.userData.ownMap)p.material.map.dispose();p.material.dispose()}})
  }
  function draw(){
  clean(board);board.clear();assign()

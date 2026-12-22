@@ -69,7 +69,7 @@ const img=new Image();img.draggable=false;b.prepend(img)
  const a=document.createElement('canvas');a.width=144;a.height=122
  const ctx=a.getContext('2d'),data=ctx.createImageData(144,122)
  for(let y=0;y<122;y++)data.data.set(pixels.subarray(y*576,(y+1)*576),(121-y)*576)
- ctx.putImageData(data,0,0);img.src=a.toDataURL();thumbCache.set(type,img.src)
+ ctx.putImageData(data,0,0);img.src=a.toDataURL();if(thumbCache.size>=96)thumbCache.delete(thumbCache.keys().next().value);thumbCache.set(type,img.src)
  dropGroup(obj);requestAnimationFrame(draw)
  }
  requestAnimationFrame(draw)
