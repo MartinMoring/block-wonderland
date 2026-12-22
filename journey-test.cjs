@@ -56,6 +56,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {link67(0);check($('lanPanel'));dismiss()}
  {experiment(0);$('lanPanel').querySelector('button').click();check($('experiment').querySelector('svg'));dismiss()}
  {check(labs[1][6](5,5)[4].includes('animate'))}
+ {for(const l of labs.slice(1))check(l[6](2,8)[4].includes('svg'))}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')
