@@ -15,6 +15,7 @@ function market64(){
  button(pane,'出售'+item,()=>trade65(item,price)).disabled=!stock[item]
  }
  else button(pane,'建商场后可以出售',dismiss)
+ if(city.some(v=>v.type==='面包店'))button(pane,'厨房接单',kitchen66)
  button(pane,'继续',dismiss)
 }
 
@@ -25,6 +26,21 @@ function trade65(item,price){
  if(n+price!==10)return explain(pane,price+' 加多少等于 10？')
  if(stock[item]>0){stock[item]--;stock.橡果+=price;localStorage[stockKey]=JSON.stringify(stock);chime()}
  market64()
+ })
+ button(pane,'返回',market64)
+}
+
+function kitchen66(){
+ const pane=roomPanel('面包店小厨房')
+ const recipe=Math.random()<.5?[2,1,'番茄汤']:[1,2,'蔬菜沙拉']
+ const used=[0,0]
+ const show=()=>explain(pane,recipe[2]+' · 需要 🍅 × '+recipe[0]+' 和 🥕 × '+recipe[1]+'。 已放 '+used.join(' / '))
+ show()
+ ;['番茄','胡萝卜'].forEach((k,i)=>button(pane,k,()=>{if(used[i]<stock[k]){used[i]++;show()}else explain(pane,'库存不够，去菜园采摘吧')}))
+ button(pane,'重放食材',()=>{used.fill(0);show()})
+ button(pane,'上菜',()=>{
+ if(used.some((n,i)=>n!==recipe[i]))return explain(pane,'数量不对，再试试')
+ stock.番茄-=used[0];stock.胡萝卜-=used[1];stock.橡果+=12;localStorage[stockKey]=JSON.stringify(stock);chime();market64()
  })
  button(pane,'返回',market64)
 }
