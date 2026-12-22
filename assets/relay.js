@@ -10,11 +10,24 @@ const relay={
  this.stop();dismiss();if(!code)return
  if(action)finish({pointerId:action.id,type:'pointercancel'})
  mark(-1)
- this.round=code
+ this.round=code;this.winner=null
  const box=document.createElement('div');box.id='relay42';document.body.append(box)
  const head=document.createElement('h2'),note=document.createElement('p')
  box.append(head,note)
  if(!visiting)button(box,'结束',()=>this.stop(),'stop42')
+ if(code>=500000){
+ const set=['🌻','🍓','🍎','🍀'],goal=Array.from({length:6},(_,i)=>set[Math.floor(code/Math.pow(4,i))%4])
+ let cursor=0
+ head.textContent='按顺序点图案';note.textContent=goal.join(' ')
+ for(const icon of set)button(box,icon,()=>{
+ if(this.winner!=null||this.answer===20)return
+ if(goal[cursor]===icon)cursor++;else cursor=0
+ note.textContent=goal.slice(cursor).join(' ')
+ if(cursor===6){this.answer=20;note.textContent='完成！等待结果'}
+ })
+ if(!visiting)button(box,'再来一轮',()=>this.start(5))
+ return
+ }
  if(code>=400000){
  const blocks=code%2?[2,5,10]:[1,6,9]
  head.textContent=visiting?'驾驶员 · 听指令点相邻格':'领航员 · 告诉伙伴如何绕开树'
@@ -63,6 +76,15 @@ const relay={
  if(running){this.stop();return}
  const host=members.get(0)
  if(visiting&&host&&host.round!==this.round)this.show(host.round)
+ if(this.round>=500000){
+ if(!visiting&&this.winner==null){
+ const first=[...members].find(([id,m])=>m.answer===20&&m.round===this.round)
+ if(this.answer===20||first){this.winner=this.answer===20?0:first[0];this.answer=30+this.winner}
+ }
+ if(visiting&&host?.answer>=30)this.winner=host.answer-30
+ if(this.winner!=null)$('relay42').querySelector('h2').textContent=(this.winner?this.winner+'号':'房主')+'率先完成！'
+ return
+ }
  if(!visiting&&this.round){
  if(this.round>=400000){
  const car=[...members.values()].find(m=>m.round===this.round)
@@ -71,6 +93,7 @@ const relay={
  return
  }
  const solved=[...members.values()].some(m=>m.round===this.round&&m.answer===(this.round>=200000?4:this.round%3+1))
+ if(solved&&!this.winner){localStorage.wins75=Number(localStorage.wins75||0)+1;this.winner=1}
  if(solved)$('relay42').querySelector('h2').textContent='伙伴完成了任务！'
  }
  }

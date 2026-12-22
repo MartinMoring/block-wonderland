@@ -61,6 +61,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {guide72();check($('lanPanel').textContent.includes('果果'));dismiss()}
  {relay.show(400000);check($('relay42').querySelectorAll('.routeBoard button').length===16);relay.stop()}
  {check(typeof startCargo74==='function')}
+ {relay.show(500001);check($('relay42').textContent.includes('图案'));relay.stop()}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')
