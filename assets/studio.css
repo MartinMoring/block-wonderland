@@ -146,3 +146,5 @@ button{border-radius:13px;background:var(--paper);box-shadow:0 3px 0 #28363b29}
 #shade select{padding:8px;border-radius:10px;font:inherit;margin:5px;touch-action:auto}
 #shade section button{touch-action:pan-y}
 #mission23{position:fixed;top:25%;left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;background:#fff6bc;color:#654325;height:auto;font-size:min(3.5vh,17px);padding:7px 12px}
+
+.kids54 :is(#gizmo,#rules23,#align23,#bigger,#smaller,#repeat23,#advanced56,#layer57){display:none!important}

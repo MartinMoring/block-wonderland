@@ -138,6 +138,7 @@ function worldUI(){
  if(!visiting||!viewOnly)row('框选',boxSelect)
  if(!online){row('双人比赛',()=>$('raceOpen').click());row('清空世界',()=>clearBtn.click())}
  if($('roomBtn'))row(online?'共建房间':'三人共建',roomDialog)
+ row(localStorage.kids54?'切到高级模式':'切到儿童模式',toggle54)
  row('设置',settingsPanel);row('关闭',()=>{})
  },'menu21')
  function views(){
@@ -268,3 +269,10 @@ function gestures(){
  el.addEventListener('wheel',e=>{if(!running){zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.065,5);orbit()}})
 }
 if(town){worldUI();weather(localStorage[cityKey+'.weather'])}
+
+function toggle54(){
+ if(localStorage.kids54)delete localStorage.kids54;else localStorage.kids54='1'
+ document.body.classList.toggle('kids54',!!localStorage.kids54)
+ say(localStorage.kids54?'儿童模式 · 拖动积木自动搭高':'高级模式 · 使用三轴精细调整')
+}
+if(town&&localStorage.kids54)document.body.classList.add('kids54')
