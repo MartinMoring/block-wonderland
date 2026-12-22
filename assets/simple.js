@@ -140,6 +140,7 @@ function worldUI(){
  if($('roomBtn'))row(online?'共建房间':'三人共建',roomDialog)
  row(localStorage.kids54?'切到高级模式':'切到儿童模式',toggle54)
  row(localStorage.free55?'开启吸附':'自由摆放',()=>{if(localStorage.free55)delete localStorage.free55;else localStorage.free55='1'})
+ if(window.cut57!=null)row('恢复全部楼层',()=>filter57(null))
  row('设置',settingsPanel);row('关闭',()=>{})
  },'menu21')
  function views(){
@@ -167,7 +168,7 @@ function worldUI(){
  layout();choice=null
  if($('paint').textContent.startsWith('结束'))$('paint').click()
  if(!running||game?.id===5)endGame()
- if(running){simulate=physics21();dayCycle(0)}
+ if(running){filter57(null);simulate=physics21();dayCycle(0)}
  else{simulate=null;dayCycle(0)}
  })
  window.worldFrame=t=>{dayCycle(t);simulate?.()}

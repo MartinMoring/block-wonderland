@@ -125,7 +125,7 @@ function locate(g,v){g.position.set(v.x,altitude(v)+(tiles.includes(v.type)?0:.1
 function remember(){window.forgetRedo?.();past.push(JSON.stringify(city));if(past.length>30)past.shift()}
 function commit(){rebuildLand();window.lanCommit?.();if(!visiting)storeList(cityKey,city)}
 function dropGroup(g){while(g.children.length)dispose(g.children[0]);s.remove(g)}
-function refresh(){window.resetPick?.();units.forEach(dropGroup);units=city.map(model);units.forEach(g=>s.add(g));mark(-1);commit()}
+function refresh(){window.filter57?.(null);window.resetPick?.();units.forEach(dropGroup);units=city.map(model);units.forEach(g=>s.add(g));mark(-1);commit()}
 
 function mark(i){selected=i;window.selectionChanged?.(i)
  if($('heightBox')){
@@ -158,7 +158,7 @@ function begin(e){
  if(action)return
  let p=project(e);if(!p)return
  let a=action={id:e.pointerId,x:e.clientX,y:e.clientY,start:p,center:focus.clone(),angle,tilt,i:-1,offset:new T.Vector3()}
- s.updateMatrixWorld();let hit=ray.intersectObjects(units,true)[0],i=hit?units.indexOf(hit.object.parent):-1
+ s.updateMatrixWorld();let hit=ray.intersectObjects(units.filter(g=>!g.userData.upper),true)[0],i=hit?units.indexOf(hit.object.parent):-1
  if(i>=0&&choice==null&&online&&city.some((v,j)=>(j===i||v.group&&v.group===city[i].group)&&reserved.has(v.uid))){
  action=null;say('伙伴正在操作这个模型');return
  }

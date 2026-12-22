@@ -150,3 +150,23 @@ function array56(){
  ;['左右镜像','方阵','圆环'].forEach((s,i)=>button(pane,s,()=>make(i)))
  button(pane,'返回',dismiss)
 }
+
+function filter57(h){
+ window.cut57=h
+ units.forEach((g,i)=>{
+ g.userData.upper=h!=null&&altitude(city[i])>h
+ for(const p of g.children){
+ if(p.original57){p.material.dispose();p.material=p.original57;delete p.original57}
+ if(g.userData.upper){p.original57=p.material;p.material=p.material.clone();p.material.transparent=true;p.material.opacity=.14;p.material.depthWrite=false}
+ }
+ })
+ awake()
+}
+function layer57(){
+ const pane=roomPanel('测量与分层'),bounds=new T.Box3()
+ currentSet().forEach(i=>bounds.expandByObject(units[i]))
+ explain(pane,'宽 × 高 × 深  '+bounds.getSize(new T.Vector3()).toArray().map(n=>n.toFixed(2)).join(' × '))
+ button(pane,'淡化上层',()=>{filter57(altitude(city[selected]));dismiss()})
+ button(pane,'恢复全部',()=>{filter57(null);dismiss()})
+ button(pane,'关闭',dismiss)
+}
