@@ -23,3 +23,9 @@
 .pipeRow button+button,.pipeRow span:last-child{margin-top:16vh}
 .pipeRow span{line-height:16vh}
 .pipeRow svg{display:block;width:100%}
+.pipeRow button+button{margin-left:-16vh}
+.routeBoard{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#b0c9cd;padding:5px;border-radius:15px}
+#family .routeBoard button{font-size:6vh;width:clamp(48px,14vh,96px);height:clamp(33px,9vh,75px);min-height:0;box-shadow:none;border-radius:9px;padding:0;background:#fffbee}
+#family .routeBoard .block{background:#d5e8bd}
+#family .routeBoard .goal{background:#ffe19c}
+#family .routeBoard .car{background:#a4e0e6}

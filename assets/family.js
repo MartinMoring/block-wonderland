@@ -98,6 +98,32 @@ const family=(()=>{
  pick([quiz('缺了一颗六边形螺帽，选哪块？',['⬡','△','□'],'沿着边数，找出有六条边的。','六边形有六条边、六个角。'),quiz('要一块有三个角的零件。',['△','○','□'],'从顶端开始数角。','三角形有三个角。')]),
  pipes(),quiz('齿轮依次转动，下一颗是什么颜色？ 🟠 🟢 🟠 🟢',['🟠 橙色','🟢 绿色','🔵 蓝色'],'每两颗重复一次。','橙、绿为一组，下一组从橙色开始。')
  ]})
+
+ function route(icon,end,parking=false){
+ const blocks=pick([[2,5,10],[1,6,9],[5,7,8]])
+ return {title:parking?'避开路障，开进停车位':'绕过树，把包裹送到学校',hint:'点车子旁边的格子。每次只能上、下、左、右走一格。',why:parking?'停稳啦！':'包裹送到了！',tip:'点相邻的空格前进',draw(area,reply){
+ const board=element(area,'div','','routeBoard')
+ let car=0
+ const cells=Array.from({length:16},(_,i)=>button(board,'',()=>{
+ if(done)return
+ const dist=Math.abs(car%4-i%4)+Math.abs(Math.floor(car/4)-Math.floor(i/4))
+ if(dist!==1||blocks.includes(i))return reply(false,dist!==1?'一次只走一格，不能斜走。':'前面有障碍，换条路吧。')
+ car=i;draw()
+ if(i===15)reply(true)
+ else area.nextSibling.querySelector('div').textContent='继续向目标前进'
+ },'road'+i))
+ function draw(){cells.forEach((b,i)=>{
+ b.textContent=i===car?icon:i===15?end:blocks.includes(i)?parking?'🚧':'🌳':''
+ b.setAttribute('aria-label','第'+(Math.floor(i/4)+1)+'行，第'+(i%4+1)+'列 '+b.textContent)
+ b.className=i===car?'car':blocks.includes(i)?'block':i===15?'goal':''
+ })}
+ draw()
+ }}
+ }
+ activities.push({id:'Send',icon:'📦',title:'快乐送货',detail:'数一数 · 走迷宫',color:'#f6e5b6',praise:'学校收到文具了。你能讲讲刚才怎样绕过树的吗？',create:()=>{
+ const a=pick([2,3,4]),b=pick([1,2,3]),n=a+b
+ return [quiz('有 '+a+' 盒彩笔，又装了 '+b+' 盒，现在有几盒？',[n+' 盒',n+1+' 盒',n-1+' 盒'],'从 '+a+' 开始再往后数 '+b+' 个数。',a+' + '+b+' = '+n),route('🚚','🏫'),quiz('小雨忘了带笔，怎么帮她？',['借她一支','藏起铅笔','拿走作业'],'想一想她现在需要什么。','送到文具也分享文具，你真细心。')]
+ }})
  return {home}
 })()
 if(town){

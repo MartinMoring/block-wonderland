@@ -16,6 +16,18 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await solve()
  for(let i=0;i<2;i++)while(!(await p.locator('#pipe'+i).getAttribute('class'))?.includes('connectedPipe'))await click('pipe'+i)
  await click('fNext');await solve();await click('fAgain')
+
+ const drive=async()=>{
+ const obstacles=await p.locator('.routeBoard button').evaluateAll(bs=>bs.map(b=>b.className==='block'))
+ const queue=[[0]],seen=new Set([0])
+ for(const path of queue){
+ const i=path.at(-1)
+ if(i===15){for(const n of path.slice(1))await click('road'+n);break}
+ for(const j of [i-4,i+4,i-1,i+1])if(j>=0&&j<16&&Math.abs(i%4-j%4)<=1&&!seen.has(j)&&!obstacles[j]){queue.push([...path,j]);seen.add(j)}
+ }
+ await click('fNext')
+ }
+ await click('fSend');await solve();await drive();await solve();await click('fAgain')
  await click('fBack')
  assert.equal(await p.evaluate(()=>city.length),0)
  assert.deepEqual(errors,[]);console.log('family PASS',process.argv[2])
