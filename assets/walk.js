@@ -188,9 +188,30 @@ function walkExtras(){
  const light=new T.PointLight(0xffecc5,1.4,10);light.position.set(0,2.9,0);lamp.add(light)
  const lift=box(4,-.04,2,2.5,.12,2.5,0x2a9385)
  box(0,.49,0,2,.98,1.1,0x57b4b6);box(0,3.9,-4,3,.8,1.4,0xfb8783)
- inside={room,back,door,win,lamp,light,lift,rise:0,goal:0}
+ const house=city[target],key=cityKey+'.room.'+[house.type,house.x,house.z].join()
+ inside={room,back,door,win,lamp,light,lift,rise:0,goal:0,key,furniture:[],items:JSON.parse(localStorage[key]||'[]')}
+ inside.items.forEach(draw78)
  setFlight(false);eye.position.set(0,190+height,4);yaw=0;pitch=-.12;third=false
  say('左边走楼梯 · 探索菜单可乘电梯、开灯和出门')
+ }
+ function draw78([name,x,y,z]){
+ const parts=[],o=inside
+ const B=(w,h,d,c,a,b)=>parts.push(mesh(new T.BoxGeometry(w,h,d),c,x,y+a,z+b,o.room))
+ if(name==='床'){B(1.6,.5,2.6,0x8dbfcc,.25,0);B(1,.24,.65,0xfff7dc,.6,-.7)}
+ if(name==='椅子'){B(.9,.55,.9,0xd79b68,.28,0);B(.9,.8,.1,0xb97d55,.8,-.4)}
+ if(name==='书架'){B(1.8,2,.45,0xa9794f,1,0);for(let n=0;n<3;n++)B(1.6,.32,.16,[0x78abac,0xf0c95b,0xe49376][n],.4+n*.57,.28)}
+ o.furniture.push(parts)
+ }
+ function furnish78(){
+ const pane=roomPanel('布置房间')
+ explain(pane,'面前放置一件家具，最多 32 件。')
+ for(const name of ['床','椅子','书架'])button(pane,name,()=>{
+ if(inside.items.length>=32)return
+ const item=[name,clamp(eye.position.x-2*Math.sin(yaw),-4.5,4.5),eye.position.y>194?3.5:0,clamp(eye.position.z-2*Math.cos(yaw),-4.5,4.5)]
+ inside.items.push(item);draw78(item);localStorage[inside.key]=JSON.stringify(inside.items);dismiss()
+ })
+ button(pane,'撤回一件',()=>{inside.items.pop();inside.furniture.pop()?.forEach(dispose);localStorage[inside.key]=JSON.stringify(inside.items);dismiss()})
+ button(pane,'返回',dismiss)
  }
  function indoorFrame(dt){
  const p=eye.position,o=inside
@@ -210,6 +231,7 @@ function walkExtras(){
  function addAction(name,fn){button(pane,name,()=>{dismiss();fn()})}
  if(inside){
  const o=inside
+ if(!online)addAction('布置家具',furnish78)
  addAction('楼梯口',()=>eye.position.set(-4,191.58,4))
  addAction(o.goal?'电梯下楼':'电梯上楼',()=>{eye.position.set(4,191.58+o.rise,2);o.goal=o.goal?0:3.5})
  addAction('开关灯',()=>{o.light.visible=!o.light.visible;o.lamp.material.emissive.setHex(o.light.visible?0xffc052:0)})
