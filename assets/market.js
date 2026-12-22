@@ -44,3 +44,20 @@ function kitchen66(){
  })
  button(pane,'返回',market64)
 }
+
+function link67(i){
+ const pane=roomPanel('连接世界')
+ explain(pane,'选择目的地。在第一人称靠近后出发。')
+ for(const w of catalog)if(w.id!==activeWorld.id)button(pane,w.name,()=>{
+ if(city[i].locked)return
+ remember();city[i].destination=w.id;commit();dismiss()
+ })
+ button(pane,'返回',dismiss)
+}
+async function travel67(v){
+ const dest=catalog.find(w=>w.id===v.destination)
+ if(!dest||localStorage['protect.'+dest.id])return say('请在首页打开受保护的目的地或重新连接')
+ await pending;if(saveError)return
+ localStorage.lastWorld=sessionStorage.worldId=dest.id
+ navigateTo('#town')
+}

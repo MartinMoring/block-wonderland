@@ -1,7 +1,7 @@
 const landscapes=['隆起','下挖','平整','森林','花草','沙滩','桥梁']
 tiles.push('地势','桥梁','森林','花草')
 traffic.push('挖掘机')
-fixtures.push('水厂','发电站','齿轮','开关','自动门','菜园','蜜蜂')
+fixtures.push('传送门','水厂','发电站','齿轮','开关','自动门','菜园','蜜蜂')
 fixtures.push('恐龙','赛道旗')
 let floorMesh,lines23,heights=new Map()
 function elevation(x,z){
@@ -51,6 +51,10 @@ function landscapeModel(item,group,B,S){
  if(type==='彩虹奖牌')[0xef9079,0xf1cc61,0x86c392,0x79bce0].forEach((c,i)=>S(.67-.13*i,c,0,1.35,.16*i))
  if(type==='金色橡果'){S(.57,0xf6b941,0,1.12,0);B(1.22,.28,1.2,0x965a39,0,1.55,0);B(.16,.33,.16,0x664031,0,1.8,0)}
  return true
+ }
+ if(type==='传送门'){
+ for(let x of [-1.5,1.5])B(.42,4,.6,0x8977c6,x,2,0)
+ B(3.42,.5,.64,0xf8d587,0,4,0);S(.36,0x74decb,0,4.5,0);return true
  }
  if(type==='水厂'||type==='发电站'){
  const c=type==='水厂'?0x579fd1:0xe4ae49

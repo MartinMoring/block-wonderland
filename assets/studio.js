@@ -123,6 +123,7 @@ $('spin').onclick=()=>edit(items=>{
  for(const role of ['装饰','汽车','飞机','船','房屋','机器人','动物'])button(pane,role,()=>{dismiss();edit(rows=>rows.forEach(v=>{if(typeof v.type==='number')v.role=role}))})
  button(pane,'取消',dismiss)
  })
+ if(!online&&['传送门','车站'].includes(city[selected].type))option('link67','连接世界',()=>link67(selected))
  option('layer57','测量与分层',layer57)
  option('advanced56','镜像和阵列',array56)
  option('box23','框选',boxSelect)
