@@ -1,3 +1,4 @@
+require('node:fs').mkdirSync('work',{recursive:true})
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 ;(async()=>{const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
@@ -5,9 +6,9 @@ try{
  p.setDefaultTimeout(6000);p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
  const click=id=>p.click('#'+id)
  await p.goto(require('url').pathToFileURL(process.cwd()+'/assets/index.html').href)
- await click('createWorld');await click('confirmWorld');await click('moreKit')
+ await click('createWorld');await click('confirmWorld');await click('moreKit');await p.getByRole('button',{name:'车船',exact:true}).click()
  await p.waitForFunction(()=>[...document.querySelectorAll('#models20 img')].every(im=>im.naturalWidth))
- await p.screenshot({path:'../models20.jpg',quality:93})
+ await p.screenshot({path:'work/models20.jpg',quality:93})
  await p.click('#models20 button:first-child');await p.mouse.click(350,250)
  const initial=await p.evaluate(()=>{
  if(city[0].type!==fireID)throw Error('gallery')
@@ -23,7 +24,7 @@ try{
  for(let i=0;i<4;i++){
  await click('rideList');await click('drive'+i)
  assert.equal(await p.evaluate(()=>adventure.vehicle),i)
- if(i===0){await click('spray20');await p.waitForTimeout(300);await p.screenshot({path:'../fire20.jpg'})};let start=await p.evaluate(i=>units[i].position.toArray(),i)
+ if(i===0){await click('spray20');await p.waitForTimeout(300);await p.screenshot({path:'work/fire20.jpg'})};let start=await p.evaluate(i=>units[i].position.toArray(),i)
  await p.keyboard.down('w');await p.waitForTimeout(600);await p.keyboard.up('w')
  assert.notDeepEqual(await p.evaluate(i=>units[i].position.toArray(),i),start)
  if(i===3){await p.keyboard.down('e');await p.waitForTimeout(450);await p.keyboard.up('e');assert.ok(await p.evaluate(()=>units[3].position.y>1))}

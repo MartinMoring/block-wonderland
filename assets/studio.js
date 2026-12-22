@@ -21,7 +21,7 @@ function chime(n=520){
 }
 document.addEventListener('click',e=>{if(e.target.closest('button'))chime()},true)
 function guide(){
- shade.innerHTML='<section id="guide"><h3>一起造个小镇</h3><p>① 从下方拖入小车、小人或房子。</p><p>② 点模型，用左边的箭头移动，点工具箱复制或组合。</p><p>③ 点画笔，拖一条路。点运行，再点第一人称。左手走路，右手转头，点选车驾驶！</p><p>想造新积木？点搭建，再点造积木。</p></section>'
+ shade.innerHTML='<section id="guide"><h3>一起造个小镇</h3><p>① 打开模型库，把积木或房子拖到地面。</p><p>② 点模型，拖彩色箭头移动，长按可复制或组合。</p><p>③ 点画笔，拖一条路。点运行，再点第一人称。左手走路，右手转头，点选车驾驶！</p><p>想造新积木？打开模型库，选积木，再点造积木。</p></section>'
  const panel=shade.firstChild
  button(panel,sound?'关闭音效':'打开音效',e=>{sound=!sound;localStorage.music=sound?'on':'off';e.target.textContent=sound?'关闭音效':'打开音效';chime()})
  button(panel,'知道了',()=>shade.replaceChildren()).className='on'
@@ -45,7 +45,7 @@ function studio(){
  }
  window.resetPick=()=>{chosen.clear();showSet()}
  window.selectionChanged=i=>{
- if(i<0)chosen.clear()
+ if(i<0){chosen.clear();multi=false}
  else if(!chosen.has(i)){chosen.clear();family(i).forEach(j=>chosen.add(j))}
  showSet()
  }
@@ -83,15 +83,9 @@ function studio(){
  edit(items=>items.forEach(v=>v[axis]=(axis==='h'?altitude(v):v[axis])+n),record)
  if(axis==='h'&&selected>=0){focus.y=altitude(city[selected]);orbit()}
  }
- const axes=document.createElement('div');axes.id='axes';panel.insertBefore(axes,$('styleBtn'))
- for(const [axis,label] of [['x','左右 X'],['h','高度 Y'],['z','前后 Z']]){
- add(axis+'Minus','−',()=>shift(axis,-.25),axes)
- const l=document.createElement('b');l.textContent=label;axes.append(l)
- add(axis+'Plus','＋',()=>shift(axis,.25),axes)
- }
- $('heightRange').oninput=e=>shift('h',+e.target.value-altitude(city[selected]),false)
- $('upBtn').onclick=()=>shift('h',1);$('downBtn').onclick=()=>shift('h',-1)
- $('spin').onclick=()=>edit(items=>{
+  window.axisMove=(axis,n,record)=>edit(items=>items.forEach(v=>v[axis]=(axis==='h'?altitude(v):v[axis])+n),record)
+ window.currentSet=()=>[...chosen]
+$('spin').onclick=()=>edit(items=>{
  const {x,z}=city[selected]
  items.forEach(v=>{[v.x,v.z]=[x+v.z-z,z-v.x+x];v.q=(v.q+1)%4})
  })
@@ -108,6 +102,16 @@ function studio(){
  shade.innerHTML='<section><h3>选中 '+chosen.size+' 件</h3></section>'
  const body=shade.firstChild
  function option(id,label,fn){add(id,label,()=>{shade.replaceChildren();fn()},body)}
+ if(!visiting&&[...chosen].every(i=>isBrick(city[i].type)))option('saveSet','存为作品',()=>{
+ const saved=JSON.parse(readRecord('models')||'[]')
+ const blocks=[...chosen].map(i=>{
+ const v=city[i],t=brickIndex(v.type)
+ return [t,v.x,v.z,v.q,altitude(v),t%6,{scale:v.scale,tint:v.tint,surface:v.surface}]
+ })
+ const item={id:Date.now(),name:'积木作品 '+(saved.length+1),blocks,material:0}
+ if(storeList('models',[...saved,item])){library.push(item);say('已保存到模型库 · 作品')}
+ })
+ option('multiTool',multi?'结束多选':'多选',()=>{multi=!multi;brush='';$('paint').textContent='画笔';say(multi?'点选其他模型，再打开工具箱':'多选已结束')})
  option('copySet','复制',()=>{
  if(lock())return say('请先解锁')
  const map=new Map(),copies=[...chosen].map(i=>{
@@ -117,18 +121,17 @@ function studio(){
  if(copies.some(v=>Math.abs(v.x)>edge))return say('请先移向中央')
  remember();city.push(...copies);refresh();copies.forEach(v=>chosen.add(city.indexOf(v)));mark(city.length-1)
  })
- option('groupSet','组合',()=>{if(chosen.size<2)return say('打开多选，点两件以上');let id=Date.now();edit(items=>items.forEach(v=>v.group=id));multi=false;$('multi').className=''})
+ option('groupSet','组合',()=>{if(chosen.size<2)return say('打开多选，点两件以上');let id=Date.now();edit(items=>items.forEach(v=>v.group=id));multi=false})
  option('splitSet','解组',()=>{edit(items=>items.forEach(v=>delete v.group));let i=selected;chosen.clear();mark(i)})
  option('lockSet',lock()?'解锁':'锁定',()=>{if(visiting)return say('锁定由房主管理');let value=!lock();remember();for(let i of chosen)city[i].locked=value;showSet();commit()})
  option('closeTool','返回',()=>{})
  },panel)
- add('multi','多选',e=>{multi=!multi;e.target.className=multi?'on':'';brush='';$('paint').textContent='画笔';say(multi?'点选多件，再点工具箱':'可拖动选中的模型')})
  add('paint','画笔',()=>{
  if(brush){brush='';$('paint').textContent='画笔';return}
  shade.innerHTML='<section><h3>拖动铺设</h3><div></div><p>点击同一位置会替换原地块</p></section>'
  const a=shade.firstChild
  for(let t of [...streets,...tiles.filter(v=>!streetMap.has(v)&&v!=='公路')])button(a.firstElementChild.nextElementSibling,t,()=>{
- brush=streets.includes(t)?t+'直道':t;choice=null;multi=false;$('multi').className='';mark(-1);$('paint').textContent='结束 · '+t;shade.replaceChildren()
+ brush=streets.includes(t)?t+'直道':t;choice=null;multi=false;mark(-1);$('paint').textContent='结束 · '+t;shade.replaceChildren()
  })
  button(a,'笔宽 '+(radius?3:1),e=>{radius=radius?0:1;e.target.textContent='笔宽 '+(radius?3:1)})
  button(a,'取消',()=>shade.replaceChildren())
@@ -154,6 +157,7 @@ function studio(){
  while(b!==z){b+=Math.sign(z-b)*4;paint(a,b,0)}
  stroke.pos=[x,z]
  }
+ window.abortBrush=()=>{if(stroke){stroke=null;city=JSON.parse(past.pop());refresh()}}
  window.toolStart=(e,type)=>{
  if(running)return true
  if(type!=null){brush='';$('paint').textContent='画笔';return false}
@@ -165,13 +169,6 @@ function studio(){
  el.onpointerup=el.onpointercancel=e=>{if(stroke?.id===e.pointerId){
  for(const v of connectRoads(city,stroke.keys)){const i=city.indexOf(v);dropGroup(units[i]);units[i]=model(v);s.add(units[i])}
  stroke=null;commit();chime(380)}}
- add('sunset','昼夜',()=>{
- night=!night;s.background=new T.Color(night?0x172856:0xb5e7ff)
- sun.intensity=night?.18:.58
- s.children.filter(n=>n.isHemisphereLight).forEach(n=>n.intensity=night?.31:.67)
- window.setWorldSky?.(night);terrain.material.color.setHex(night?0x528595:0x98cf72)
- })
- const terrain=land.children[0]
  let routes=new Map()
  const run=add('runWorld','▶ 运行',()=>{
  running=!running;if(running)routes=roadRoutes();window.railPaths=routes;mark(-1);clockStart=performance.now()
@@ -183,7 +180,7 @@ function studio(){
  function animate(now){
  requestAnimationFrame(animate)
  if(!running||document.hidden)return
- let t=Math.max(0,now-clockStart)/1000
+ let t=Math.max(0,now-clockStart)/1000;window.worldFrame?.(t)
  units.forEach((g,i)=>{
  const v=city[i],type=v.type
  if(window.adventure?.controlled(i))return

@@ -43,7 +43,7 @@ async function restoreCopy(key){
  const changes=[['models',JSON.stringify([...JSON.parse(readRecord('models')||'[]'),...copies])],['brickDesigns',JSON.stringify(newShapes)]]
  const worlds=entries.map((w,i)=>{
  const id='copy'+stamp+'_'+i,old='world.'+w.id
- const items=JSON.parse(records.get(old)||'[]').map(v=>({...v,type:links.get(v.type)??v.type}))
+ const items=JSON.parse(records.get(old)||'[]').map(v=>({...v,type:String(v.type).startsWith('brick:')?'brick:'+(ids.get(Number(v.type.slice(6)))??v.type.slice(6)):links.get(v.type)??v.type}))
  changes.push(['world.'+id,JSON.stringify(items)])
  if(records.has(old+'.route'))changes.push(['world.'+id+'.route',records.get(old+'.route')])
  return {...w,id,name:w.name+' · 恢复'}
@@ -74,10 +74,15 @@ async function boot(){
  }
  }catch{db=null;if(localStorage.hasVault){alert('本机数据库暂时无法打开，请重新启动');return}}
  if(db)localStorage.hasVault='1'
+ if(readRecord('acorn')&&!readRecord('import21')){
+ const [blocks,,material]=JSON.parse(readRecord('acorn'))
+ if(blocks.length)writeRecord('models',JSON.stringify([...JSON.parse(readRecord('models')||'[]'),{id:Date.now(),name:'旧版搭建',material,blocks,img:'hospital.png'}]))
+ writeRecord('import21','1')
+ }
  if(db&&localStorage.worldIndex&&localStorage.worldIndex!=='[]'&&![...vault.keys()].some(k=>k.startsWith('backup.'))){
  try{await snapshot()}catch{console.warn('Backup unavailable')}
  }
- for(let name of ['protocol','bricks','builder','worlds','realms','paper','kit','plans','town','preview','race','studio','lan','adventure','walk']){
+ for(let name of ['protocol','bricks','builder','worlds','realms','paper','kit','plans','town','preview','race','studio','lan','adventure','walk','simple']){
  await new Promise((ok,bad)=>{const node=document.createElement('script');node.src=name+'.js';node.onload=ok;node.onerror=bad;document.body.append(node)})
  }
 }

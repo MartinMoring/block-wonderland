@@ -4,6 +4,7 @@ function openGallery(){
  shade.innerHTML='<section id="gallery20"><div id="tabs20"></div><article id="models20"></article></section>'
  const tabs=$('tabs20'),cards=$('models20')
  const sets={
+ '积木':[...basicBricks,...designs.filter(Boolean).map(d=>'brick:'+d.id)],
  '车船':[fireID,'车','火车','飞机','船',...traffic.filter(v=>v!=='火车'),'宇宙车'],
  '建筑':houses,
  '伙伴':['人','小狗','树','松树','花坛','风车','帐篷','喷泉','长椅','路灯','站牌','围栏'],
@@ -12,20 +13,26 @@ function openGallery(){
  }
  if(!visiting)sets['作品']=library.map(v=>v.id)
  let generation=0
- function renderTab(name){
+ const pages=document.createElement('div')
+ $('gallery20').append(pages)
+ function renderTab(name,page=0){
+ const size=innerWidth<=700?7:9,start=page*size
+ pages.replaceChildren()
+ if(sets[name].length>size){
+ button(pages,'‹ 上一页',()=>renderTab(name,page-1)).disabled=!page
+ pages.append((page+1)+' / '+Math.ceil(sets[name].length/size))
+ button(pages,'下一页 ›',()=>renderTab(name,page+1)).disabled=start+size>=sets[name].length
+ }
  generation++
  const id=generation
  cards.replaceChildren();cards.scrollTop=0
  for(let tab of tabs.children)tab.className=tab.textContent===name?'on':''
- const todo=[]
- for(let type of sets[name]){
+ const todo=[];if(name==='积木'&&!visiting)button(cards,'＋ 造积木',maker,'makeBrick')
+ for(let type of sets[name].slice(start,start+size)){
  const item=library.find(v=>v.id===type)
- const b=button(cards,item?.name||type,()=>{
-   shade.replaceChildren();choice=type;mode='旋转';$('panBtn').textContent='平移'
-   if($('paint').textContent.startsWith('结束'))$('paint').click()
-   focus.y=altitude({type});orbit();say('点一下放在世界里')
- })
- const img=new Image();img.draggable=false;b.prepend(img)
+  const b=button(cards,item?.name||brickLabel(type),()=>pickType(type))
+ libraryDrag(b,type)
+const img=new Image();img.draggable=false;b.prepend(img)
  if(thumbCache.has(type))img.src=thumbCache.get(type)
  else todo.push([type,img])
  }
@@ -49,7 +56,7 @@ function openGallery(){
  }
  for(let name of Object.keys(sets))button(tabs,name,()=>renderTab(name))
  button(tabs,'关闭',()=>shade.replaceChildren())
- renderTab('车船')
+ renderTab('积木')
 }
 function skyKit(){
  const geometry=new T.SphereGeometry(435,48,24)
@@ -88,7 +95,7 @@ function skyKit(){
  const ground=mesh(new T.CylinderGeometry(span*1.25,span*1.25,.4,48),0x84bb82,0,-.52,0,distant)
  ground.castShadow=false;distant.visible=false
  let night=false
- window.setWorldSky=value=>{night=value;material.uniforms.night.value=night?1:0}
+ window.setWorldSky=value=>{night=value>.55;material.uniforms.night.value=value}
  return camera=>{
  dome.visible=distant.visible=!!camera;clouds.visible=!!camera&&!night
  if(camera){

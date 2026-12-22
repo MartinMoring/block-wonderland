@@ -1,3 +1,4 @@
+require('node:fs').mkdirSync('work',{recursive:true})
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 ;(async()=>{const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
@@ -20,7 +21,7 @@ try{
  assert.ok(await p.evaluate(()=>units.every((g,i)=>g.position.x===city[i].x&&g.position.z===city[i].z)))
  await click('realmBtn')
  }
- await click('templates');await p.waitForTimeout(300);await p.screenshot({path:'../plans.jpg'})
+ await click('templates');await p.waitForTimeout(300);await p.screenshot({path:'work/plans.jpg'})
  await click('plan1');await p.waitForSelector('#runWorld')
  assert.equal(await p.evaluate(()=>catalog.length),7)
  console.log(await p.evaluate(()=>{let count=0;for(const type of [...houses,...traffic,...fixtures,...streetMap.keys()]){const g=model({type,x:0,z:0,q:0});if(!g.children.length)throw Error(type);count++}return count}))

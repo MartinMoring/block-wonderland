@@ -1,3 +1,4 @@
+require('node:fs').mkdirSync('work',{recursive:true})
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 ;(async()=>{let b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
@@ -10,7 +11,7 @@ try{
  const original=await p.evaluate(()=>{const f=r.render.bind(r);r.render=(s,c)=>{window.cameraSeen=c;return f(s,c)};return JSON.stringify([city,cam.position])})
  await click('runWorld');await click('walkBtn')
  await p.waitForFunction(()=>window.cameraSeen?.isPerspectiveCamera)
- await p.screenshot({path:'../walk19.jpg'})
+ await p.screenshot({path:'work/walk19.jpg'})
  const pos=()=>p.evaluate(()=>cameraSeen.position.toArray())
  let a=await pos()
  const box=await p.locator('#stickPad').boundingBox()

@@ -28,7 +28,7 @@ function send(i,msg){return new Promise(ok=>{requests.push(ok);j.stdin.write(i+B
  await p.addInitScript(()=>{window.LanTest=m=>{const x=new XMLHttpRequest();x.open('POST','/api',false);x.send(m);return x.responseText}})
  await p.goto('http://test.local/index.html')
  await p.click('#createWorld')
- if(!i){await p.click('#confirmWorld');await p.click('#roomBtn');await p.click('#hostNow');await p.waitForSelector('#leaveRoom');await p.click('#lanPanel button:first-of-type')}
+ if(!i){await p.click('#confirmWorld');await p.click('#menu21');await p.getByRole('button',{name:'三人共建',exact:true}).click();await p.click('#hostNow');await p.waitForSelector('#leaveRoom');await p.click('#lanPanel button:first-of-type')}
  else{await p.click('#joinRoom');await p.fill('#ipField','127.0.0.1');await p.fill('#codeField','1234ABCDEF12');await p.click('#joinNow');await p.waitForSelector('#roomBtn')}
  return p
  }

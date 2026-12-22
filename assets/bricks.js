@@ -54,11 +54,9 @@ function maker(){
  if(chosen.has(n))chosen.delete(n);else chosen.add(n);renderGrid()
  })
  function use(d){
- shade.replaceChildren();k=d.id;rot=0
- ;[...shapes.children,move,erase].forEach(b=>b.className='')
- $('makeBrick').className='on';say('已选择'+(d.kind||'自制积木')+' · 点空地放下')
+  shade.replaceChildren();pickType('brick:'+d.id)
  }
- for(let d of [...designs].reverse()){
+for(let d of [...designs].reverse()){
  const b=button($('collection'),'',()=>use(d))
  const icon=document.createElement('canvas');icon.width=icon.height=56
  const ctx=icon.getContext('2d')

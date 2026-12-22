@@ -28,7 +28,7 @@ function joinDialog(){
  },'joinNow')
 }
 function bundle(items){
- const ids=new Set(items.map(v=>v.type)),used=new Set()
+ const ids=new Set(items.map(v=>v.type)),used=new Set(items.filter(v=>isBrick(v.type)).map(v=>brickIndex(v.type)))
  const models=library.filter(a=>typeof a.id==='number'&&ids.has(a.id)).map(a=>{
  a.blocks.forEach(row=>used.add(row[0]))
  return {id:a.id,blocks:a.blocks,material:a.material,name:'房主作品',img:'hospital.png'}
@@ -36,7 +36,7 @@ function bundle(items){
  return JSON.stringify({size:span,items,models,designs:designs.filter(d=>used.has(d.id))})
 }
 function validateOps(ops){
- const allowed=new Set([...tiles,...houses,...fixtures,...traffic,fireID,paperID,'红绿灯','船','树','人','车','飞机','云','彩虹','太阳','宇宙车',...city.map(v=>v.type)])
+ const allowed=new Set([...basicBricks,...tiles,...houses,...fixtures,...traffic,fireID,paperID,'红绿灯','船','树','人','车','飞机','云','彩虹','太阳','宇宙车',...city.map(v=>v.type)])
  const props=new Set(['uid','x','z','q','h','type','surface','tint','scale','group','locked'])
  if(!Array.isArray(ops)||!ops.length||ops.length>5000)return false
  return ops.every(([a,b])=>{

@@ -90,3 +90,27 @@ button{border-radius:13px;background:var(--paper);box-shadow:0 3px 0 #28363b29}
 @media(max-width:700px){#models20{grid-template-columns:repeat(4,1fr)}}
 
 #walkHud:not(.fire20) #spray20{display:none}.live.host #toolRow #roomBtn{display:none}.live.guest #toolRow #roomBtn{display:block}#walkActions #spray20{background:#267cae;color:white}
+.town nav{background:none;padding:0;gap:6px;justify-content:flex-start;right:2%;pointer-events:none}
+.town nav button,.town footer button,#heightBox button,#toolRow button{font-size:clamp(12px,1.9vw,18px);min-height:38px;height:9vh;border-radius:16px;margin:0;padding:0 1em;box-shadow:0 3px 9px #163d4824;pointer-events:auto}
+.town nav #runWorld{margin-left:auto}
+.town aside[hidden],#heightBox[hidden],.connected #redo,.live #selection21,.racing #selection21,.racing #gizmo,.live #gizmo,body:not(.live) #time21{display:none!important}
+.town footer,#heightBox{padding:6px;gap:6px;background:#fffaebec;border-radius:22px;box-shadow:0 4px 18px #1b3a4524}
+.town footer #moreKit{font-size:clamp(15px,2vw,21px);padding:0 1.7em;background:#136f64}
+#heightBox{position:absolute;display:flex;left:50%;top:auto;bottom:15%;transform:translateX(-50%);max-width:none;white-space:nowrap}
+#heightBox #editSet,#heightBox #styleBtn{width:auto}
+#heightBox button{font-size:clamp(11px,1.6vw,16px);min-height:31px;height:7vh;padding:0 .75em;box-shadow:none;background:#f5e8ce}
+#removeBtn{color:#ba3d2e}
+#toolRow{top:14%;align-items:center}
+#time21{background:#152c48b0;color:white;padding:.5em;border-radius:18px;font-size:1.65vw;pointer-events:none}
+#gizmo button{position:fixed;transform:translate(-50%,-50%);width:39px;height:39px;border-radius:50%;padding:0;color:white;border:2px solid white;box-shadow:0 2px 6px #0003;background:var(--axis)}
+#gizmo button:before{content:"";position:absolute;height:5px;width:calc(var(--reach) - 20px);background:var(--axis);right:50%;top:calc(50% - 2px);transform-origin:right;transform:rotate(var(--dir)) translateX(-19px);pointer-events:none}
+#gizmo button:after{content:"";position:absolute;top:calc(50% - 8px);left:50%;border-left:12px solid var(--axis);border-top:8px solid transparent;border-bottom:8px solid transparent;transform-origin:left;transform:rotate(var(--dir)) translateX(20px);pointer-events:none}
+#axisx{--axis:#db4c3d}#axish{--axis:#138157}#axisz{--axis:#236dc3}
+#selection21{position:fixed;inset:0;pointer-events:none;z-index:1}
+#heightBox{pointer-events:auto}
+.town #models20 button{touch-action:none}
+#shade:not(:empty){z-index:7}
+#models20{scrollbar-width:auto}
+#tabs20 button{font-size:min(1.75vw,16px)}
+#tabs20 .on{color:white;background:#177969}
+#maker{max-width:95vw}

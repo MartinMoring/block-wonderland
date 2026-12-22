@@ -16,7 +16,7 @@ if(localStorage.worldIndex==null){
 }
 const activeWorld=visiting?{id:'visitor',name:'伙伴共建',size:incoming.size}:catalog.find(w=>w.id===sessionStorage.worldId)
 const span=activeWorld?.size||64,edge=span/2-2
-const selecting=!visiting&&(!activeWorld||!['#town','#build'].includes(location.hash))
+const selecting=!visiting&&(!activeWorld||location.hash!=='#town')
 const cityKey='world.'+activeWorld?.id,routeKey=cityKey+'.route'
 async function navigateTo(hash){await pending;if(saveError)return;location.hash=hash;location.reload()}
 function picker(){
@@ -26,7 +26,7 @@ function picker(){
  pane.replaceChildren()
  if(catalog.length){
  const title=document.createElement('h1');title.textContent='选择世界';pane.append(title)
- button(pane,'本机备份',backups,'backupBtn');const list=document.createElement('article');pane.append(list)
+ button(pane,'设置',()=>settingsPanel(),'settingsBtn');const list=document.createElement('article');pane.append(list)
  for(const entry of catalog){
  const card=button(list,'',()=>open(entry))
  const name=document.createElement('b');name.textContent=entry.name
