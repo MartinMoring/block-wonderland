@@ -453,3 +453,5 @@ function read36(text){
  if(navigator.userAgent.includes('WonderLAN'))prompt('acorn.read',text)
  else if(window.speechSynthesis){speechSynthesis.cancel();if(text){const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=.86;speechSynthesis.speak(u)}}
 }
+
+if(town&&localStorage[cityKey+'.season'])season77(+localStorage[cityKey+'.season'])

@@ -63,6 +63,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {check(typeof startCargo74==='function')}
  {relay.show(500001);check($('relay42').textContent.includes('图案'));relay.stop()}
  {const g=model({type:'四合院',x:0,z:0,q:0});check(g.children.length>12);dropGroup(g)}
+ {season77(3);check(floorMesh.material.color.getHex()===0xe1effd);season77(1)}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

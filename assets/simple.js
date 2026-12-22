@@ -82,6 +82,7 @@ function snapBrick(e,a){
 }
 function dayCycle(t){
  const hour=(8+t/30)%24
+ sun.position.set(Math.cos(hour*Math.PI/12)*12,6+Math.max(0,-Math.cos(hour*Math.PI/12))*12,9)
  const light=T.MathUtils.smoothstep(Math.sin((hour-6)*Math.PI/12),-.21,.23)
  const dusk=1-Math.abs(2*light-1)
  s.background.setHex(0x172856).lerp(new T.Color(0xb5e7ff),light).lerp(new T.Color(0xffac76),dusk*.7)
@@ -134,7 +135,7 @@ function worldUI(){
  shade.innerHTML='<section><h3>世界菜单</h3></section>'
  const p=shade.firstChild
  function row(label,fn){button(p,label,()=>{shade.replaceChildren();fn()})}
- row('玩法',gameMenu);row('科学实验室',lab68);row('视角',views);row('天气',weatherMenu)
+ row('玩法',gameMenu);row('科学实验室',lab68);row('视角',views);row('天气',weatherMenu);row('四季',seasonMenu)
  if(!visiting||!viewOnly)row('框选',boxSelect)
  if(!online){row('双人比赛',()=>$('raceOpen').click());row('清空世界',()=>clearBtn.click())}
  if($('roomBtn'))row(online?'共建房间':'三人共建',roomDialog)

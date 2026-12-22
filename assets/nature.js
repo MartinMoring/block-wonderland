@@ -169,3 +169,19 @@ function weather(name){
  }
  requestAnimationFrame(fall)
 }
+
+function seasonMenu(){
+ const pane=roomPanel('四季')
+ ;['春','夏','秋','冬'].forEach((label,i)=>button(pane,label,()=>{localStorage[cityKey+'.season']=i;season77(i);dismiss()}))
+ button(pane,'关闭',dismiss)
+}
+function season77(n){
+ floorMesh.material.color.setHex([0xc6df9b,0xadd49d,0xe3bc78,0xe1effd][n])
+ units.forEach((g,i)=>{
+ if(['树','松树','森林'].includes(city[i].type))for(const p of g.children){
+ if(!p.userData.foliage&&p.material.color.g>p.material.color.r)p.userData.foliage=p.material.color.getHex()
+ if(p.userData.foliage)p.material.color.setHex([0x84c669,p.userData.foliage,0xe69248,0xbddbd6][n])
+ }
+ })
+ awake()
+}
