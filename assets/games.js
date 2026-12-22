@@ -1,5 +1,24 @@
 let game=null,gameResult=0
 const games=['消防救援','公交司机','赛车比赛','寻宝游戏','建造挑战','火车旅行','大富翁','捉迷藏','恐龙乐园']
+const quests=new Map()
+function quest(name,steps,vehicle){
+ const id=games.push(name)
+ quests.set(id,{steps,vehicle})
+}
+function checkpoint(q,complete){
+ const [type,verb,title,right,other,hint]=q
+ const panel=roomPanel(verb)
+ explain(panel,title)
+ const choices=[right,...other]
+ const rotate=Math.floor(Math.random()*choices.length)
+ for(const choice of choices.slice(rotate).concat(choices.slice(0,rotate)))button(panel,choice,()=>{
+ if(choice!==right){explain(panel,title+' · '+hint);return}
+ dismiss();chime(800);complete()
+ })
+ button(panel,'读题',()=>read36(title))
+ button(panel,'退出任务',()=>{dismiss();endGame()})
+}
+quest('小镇向导',[['树','寻找大树','两棵树又种三棵，共几棵？','5',['4','6'],'从二往后数三次'],['小房子','拜访邻居','哪一个字表示家？','家',['云','草'],'宝盖头下有个豕']])
 function gameMenu(){
  const pane=roomPanel('选择玩法')
  explain(pane,'可以随时结束。赛车按放置顺序经过旗门，房主发起联机比赛。')
@@ -36,6 +55,13 @@ function startGame(id,remote=false){
  if(id===8&&!online)return problem('请先创建三人共建房间，再和伙伴一起玩')
  let car=-1,goals=[],verbs=[]
  const findCar=(...types)=>city.findIndex(v=>types.includes(v.type)&&!v.locked&&!v.group)
+ const spec=quests.get(id)
+ if(spec){
+ goals=spec.steps.map(([type])=>list(type)[0])
+ verbs=spec.steps.map(q=>q[1])
+ if(spec.vehicle)car=findCar(spec.vehicle)
+ if(goals.includes(undefined)||spec.vehicle&&car<0)return problem('请先摆放：'+[...new Set([...spec.steps.map(q=>q[0]),spec.vehicle].filter(Boolean))].join('、'))
+ }
  if(id===1){
  car=findCar(fireID);goals=[list('小房子','楼房','商场')[0],list('消防站')[0]];verbs=['靠近火苗，按喷水','返回消防站']
  if(car<0||goals.includes(undefined))return problem('请放消防车、消防站和一座小房子、楼房或商场')
@@ -74,9 +100,10 @@ function startGame(id,remote=false){
  const pin=mesh(id===1?new T.ConeGeometry(.7,2,9):new T.OctahedronGeometry(.66),id===1?0xff5420:0xffc300,0,0,0,marker)
  pin.material.emissive.setHex(0x854000)
  const began=performance.now(),found=new Set()
- let stage=0,stopped=0,previous=null
+ let waiting=false,stage=0,stopped=0,previous=null
  const timer=setInterval(()=>{
  if(!running)return endGame()
+ if(waiting||shade.children.length)return
  const p=window.playerPosition;if(!p)return
  const time=(performance.now()-began)/1000
  const finish=message=>{ui.textContent=message+' · '+time.toFixed(1)+'秒';clearInterval(timer);marker.visible=false;chime(880);gameResult=1}
@@ -107,6 +134,14 @@ function startGame(id,remote=false){
  ui.textContent=task+' '+(stage+1)+'/'+goals.length+' · '+direction+' '+Math.ceil(d)+'米'+(remote?'':' · 退出')
  if(d>(id===3?2.8:id===4?2:5)||id===9||id===1&&!stage&&!adventure.spraying){stopped=0;return}
  if([2,6].includes(id)&&(!slow||++stopped<6)){if(!slow)stopped=0;ui.textContent='停稳一秒';return}
+ if(spec){
+ waiting=true
+ checkpoint(spec.steps[stage],()=>{
+ waiting=false;stage++
+ if(stage===goals.length)finish('挑战成功！')
+ })
+ return
+ }
  stage++;stopped=0;chime(740)
  if(stage===goals.length)finish('挑战成功！')
  },160)
