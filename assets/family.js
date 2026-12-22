@@ -46,7 +46,7 @@ const family=(()=>{
  root.scrollTop=0
  const top=shell('橡果小镇',close)
  const tools=element(top,'div','','fTools')
- button(tools,progress.level?'挑战版 ⇄':'轻松版 ⇄',()=>{progress.level=1-progress.level;save();home()},'fLevel')
+ button(tools,progress.auto?'自动难度 ⇄':progress.level?'挑战版 ⇄':'轻松版 ⇄',()=>{if(progress.auto){progress.auto=false;progress.level=0}else if(progress.level)progress.auto=true;else progress.level=1;save();home()},'fLevel')
  button(tools,duo?'亲子接力 ⇄':'自己玩 ⇄',()=>{duo=!duo;progress.duo=duo;save();home()},'fDuo')
  button(tools,'⭐ '+Object.values(progress.stars).reduce((a,b)=>a+b,0),album,'fStars')
  const main=element(root,'div','','fMain')
@@ -61,7 +61,11 @@ const family=(()=>{
  }
  }
  function start(a){
- task=a;step=0;round=a.create()
+ task=a;step=0
+ const level=progress.level
+ progress.skills??={}
+ if(progress.auto)progress.level=Number((progress.skills[a.id]||0)>=2)
+ round=a.create();progress.level=level;round.helped=false
  if(a.id==='Fire'&&progress.stars.Fire){
  const n=pick(progress.level?[5,6,7,8]:[2,3,4])
  const d=pick([2,3,4,5])
@@ -80,12 +84,12 @@ const family=(()=>{
  element(main,'small',duo?(task.id==='Secret'?(step%2?'孩子看图描述 · 大人猜':'大人看图描述 · 孩子猜'):step%2?'大人操作 · 孩子指挥':'孩子操作 · 大人读题'):'想一想，再动手')
  element(main,'h2',q.title)
  const area=element(main,'div','','fArea'),help=element(main,'div','','fHelp')
- const hint=button(help,'提示',()=>{message.textContent=q.hint;read36(q.hint)},'fHint')
+ const hint=button(help,'提示',()=>{round.helped=true;message.textContent=q.hint;read36(q.hint)},'fHint')
  const message=element(help,'div',q.tip||'')
  function reply(ok,txt){
  if(done)return
  message.textContent=txt||(ok?q.why:q.hint)
- if(!ok)return
+ if(!ok){if(!q.draw)round.helped=true;return}
  done=true;chime(730);hint.remove();area.classList.add('solved')
  button(help,step+1===round.length?'领星星':'下一步',()=>{step++;if(step===round.length)finish();else show()},'fNext').className='fPrimary'
  }
@@ -104,6 +108,7 @@ const family=(()=>{
  }
  }
  function finish(){
+ progress.skills[task.id]=Math.max(0,Math.min(3,(progress.skills[task.id]||0)+(round.helped?-1:1)))
  progress.stars[task.id]=(progress.stars[task.id]||0)+1
  save()
  chime(620);setTimeout(()=>chime(820),150);const top=shell('完成任务',home)
@@ -308,7 +313,7 @@ const family=(()=>{
  ['小帆船','10,65 90,65 72,86 27,86 10,65|50,65 50,10 80,56 50,56|42,25 16,56 42,56 42,25'],
  ['小鱼','10,50 43,22 72,50 43,78 10,50|72,50 90,30 90,70 72,50']]
  activities.push({id:'Think',link:5,icon:'🎨',title:'脑力画坊',detail:'推理 · 画图 · 趣闻',color:'#d7eafa',praise:'把画里的形状找出来，再试着用积木搭一搭。',create:()=>{
- const [question,correct,a,b,why]=pick(facts)
+ const [question,correct,a,b,why]=pick([...facts,...knowledge37])
  const logic=pick([
  quiz('小鹿比小兔高，小兔比小猫高。谁最矮？',['小猫','小兔','小鹿'],'按从高到矮的顺序排一排。','从高到矮是小鹿、小兔、小猫。'),
  quiz('红车先到，蓝车最后到。绿车是第几名？',['第二','第一','第三'],'一共只有三辆车。','中间的位置留给了绿车。'),

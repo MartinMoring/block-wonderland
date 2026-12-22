@@ -12,6 +12,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  const check=x=>{if(!x)throw Error('check failed')}
  {check(palette[0]==='#eebf8b')}
  {family.home();$('fFire').click();check($('read36'));$('fBack').click();$('fBack').click()}
+ {check(knowledge37.length>=5)}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')
