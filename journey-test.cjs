@@ -41,6 +41,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  gameMenu();check($('game10'));$('questTabs').children[1].click();check($('game1'));dismiss()
  }
  {toggle54();check(document.body.classList.contains('kids54'));toggle54()}
+ {check(typeof previewPlacement==='function')}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

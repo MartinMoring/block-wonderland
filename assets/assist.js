@@ -44,10 +44,11 @@ function previewPlacement(a){
  parts.push([p,old])
  }
  const frame=new T.Box3Helper(new T.Box3(),0x009953);s.add(frame)
- a.preview={frame,parts,bounds:new Map()}
+ const guide=new T.AxesHelper(5);s.add(guide)
+ a.preview={guide,frame,parts,bounds:new Map()}
  }
  const {frame,parts}=a.preview
- frame.box.makeEmpty();a.invalid=false
+ a.preview.guide.position.copy(a.g.position);frame.box.makeEmpty();a.invalid=false
  const targets=a.i<0?[[a.v,a.g]]:ids.map(i=>[i===a.i?a.v:city[i],units[i]])
  for(const [v,g] of targets){
  const bounds=new T.Box3().setFromObject(g)
@@ -74,7 +75,7 @@ function endPlacement(a){
  if(!a.preview)return
  const {parts,frame}=a.preview
  for(const [p,old] of parts){p.material.dispose();p.material=old}
- dispose(frame)
+ dispose(a.preview.guide);dispose(frame)
 }
 function updateRoads(keys){
  for(const v of connectRoads(city,keys)){

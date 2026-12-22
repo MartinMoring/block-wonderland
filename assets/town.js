@@ -144,10 +144,10 @@ function project(e){
 function point(e){
  let p=project(e);if(!p)return
  let a=action,v=a.v;if(a.i<0&&altitude({type:v.type})){let pt=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-altitude(v)),new T.Vector3());if(pt)p=pt}
- let step=tiles.includes(v.type)?4:.5
+ let step=tiles.includes(v.type)?4:localStorage.free55?.1:.5
  for(let key of ['x','z'])v[key]=Math.max(-edge,Math.min(edge,Math.round((p[key]-a.offset[key])/step)*step))
  if(a.i<0&&!tiles.includes(v.type)&&!altitude({type:v.type}))v.h=Math.max(0,elevation(v.x,v.z))
- if(isBrick(v.type)&&!v.group&&(a.i<0||currentSet().length===1))snapBrick(e,a);locate(a.g,v);if(a.i>=0){window.dragSet?.(a,false);mark(a.i)}
+ if(!localStorage.free55&&isBrick(v.type)&&!v.group&&(a.i<0||currentSet().length===1))snapBrick(e,a);locate(a.g,v);if(a.i>=0){window.dragSet?.(a,false);mark(a.i)}
  previewPlacement(a)
 }
 function begin(e){

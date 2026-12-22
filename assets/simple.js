@@ -139,6 +139,7 @@ function worldUI(){
  if(!online){row('双人比赛',()=>$('raceOpen').click());row('清空世界',()=>clearBtn.click())}
  if($('roomBtn'))row(online?'共建房间':'三人共建',roomDialog)
  row(localStorage.kids54?'切到高级模式':'切到儿童模式',toggle54)
+ row(localStorage.free55?'开启吸附':'自由摆放',()=>{if(localStorage.free55)delete localStorage.free55;else localStorage.free55='1'})
  row('设置',settingsPanel);row('关闭',()=>{})
  },'menu21')
  function views(){
