@@ -447,12 +447,13 @@ function walkExtras(){
  const profile=()=>names[+localStorage.acornAvatar]?+localStorage.acornAvatar:who
  const label=(id,a)=>names[a]+' · '+(id?id+'号':'房主')
  window.isReserved=uid=>reserved.has(uid)
- window.clearTeam=()=>{
+ window.clearTeam=()=>{relay.stop()
  for(const tag of tags.values())tag.remove()
  clearHighlights();tags.clear();members.clear();reserved.clear();removePeers()
  }
  function emote(i){emotion=i;until=performance.now()+3100;bounce();chime(500+i*65)}
  window.teamMenu=pane=>{
+ if(!running&&online==='host')button(pane,'亲子调度',()=>relay.start(1),'dispatch42')
  const box=document.createElement('div');box.id='team22';pane.append(box)
  const pick=document.createElement('select');pick.id='avatar22'
  names.forEach((name,i)=>pick.add(new Option(name,String(i))))
@@ -509,7 +510,7 @@ function walkExtras(){
  const pose=active?pack([p.x,p.y,p.z,yaw,riding,g?.position.x||0,g?.position.y||0,g?.position.z||0,g?.rotation.y||0,performance.now()<waved?1:0]):'-'
  const selection=running||visiting&&viewOnly?[]:currentSet().map(i=>city[i]?.uid).filter(Boolean).slice(0,120)
  const center=active?p:units[selected]?.position||focus
- const row=pose+'|'+pack([profile(),performance.now()<until?emotion:0,passenger,center.x,center.y,center.z,game?.id||0,gameResult])+'|'+selection.join('.')
+ const row=pose+'|'+pack([profile(),performance.now()<until?emotion:0,passenger,center.x,center.y,center.z,game?.id||0,gameResult,relay.round,relay.answer])+'|'+selection.join('.')
  const [live,slot,...others]=roomCall('pose '+row).split(' ')
  if(slot==null)return
  who=Number(slot)
@@ -523,9 +524,9 @@ function walkExtras(){
  if(id===who||!inks[id]||!values||values==='-')continue
  const [body,meta,claims='']=values.split('|')
  const fields=meta?.split(',').map(Number)
- if(fields?.length!==8||!fields.every(Number.isFinite))continue
+ if(![8,10].includes(fields?.length)||!fields.every(Number.isFinite))continue
  const [face,emoji,seat,x,y,z,mode,result]=fields,xyz=[x,y,z]
- const other={game:mode,result,face:names[face]?face:id,emoji,seat,xyz,ids:claims.split('.').filter(Boolean),car:-1}
+ const other={round:fields[8]||0,answer:fields[9]||0,game:mode,result,face:names[face]?face:id,emoji,seat,xyz,ids:claims.split('.').filter(Boolean),car:-1}
  members.set(id,other)
  if(!running){
  other.ids.forEach(uid=>reserved.add(uid))
@@ -549,6 +550,7 @@ function walkExtras(){
  if(game?.id===8){if(tags.has(id))tags.get(id).hidden=true;continue}
  showTag(id,other,active?(riding>=0||passenger>=0?chase:eye):cam)
  }
+ relay.sync(members)
  highlightSelections()
  if(visiting&&running&&members.has(0)){
  const mode=members.get(0).game

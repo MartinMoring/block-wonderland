@@ -82,7 +82,7 @@ async function boot(){
  if(db&&localStorage.worldIndex&&localStorage.worldIndex!=='[]'&&![...vault.keys()].some(k=>k.startsWith('backup.'))){
  try{await snapshot()}catch{console.warn('Backup unavailable')}
  }
- for(let name of ['protocol','bricks','builder','worlds','realms','paper','kit','nature','plans','drawing','town','preview','race','studio','lan','adventure','assist','life','games','walk','simple','knowledge','family']){
+ for(let name of ['protocol','bricks','builder','worlds','realms','paper','kit','nature','plans','drawing','town','preview','race','studio','lan','adventure','assist','life','games','relay','walk','simple','knowledge','family']){
  await new Promise((ok,bad)=>{const node=document.createElement('script');node.src=name+'.js';node.onload=ok;node.onerror=bad;document.body.append(node)})
  }
 }

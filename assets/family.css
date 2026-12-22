@@ -66,3 +66,6 @@ body.choosing{background:linear-gradient(165deg,#d8eef3,#fff5e4 65%,#cee5bf);col
 button{transition:transform .12s}
 @media(prefers-reduced-motion:no-preference){.fEnd span{display:inline-block;animation:star35 .55s ease-out}
 @keyframes star35{from{transform:scale(.3) rotate(-25deg)}65%{transform:scale(1.25)}to{transform:scale(1)}}}
+
+#relay42{position:fixed;inset:0;z-index:12;background:#e3f2e9;text-align:center;overflow:auto;padding:10vh 5vw;touch-action:pan-y}
+#relay42 button{margin:6px}
