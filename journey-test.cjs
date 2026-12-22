@@ -51,6 +51,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {check(!window.crowd62)}
  {check(fixtures.includes('水厂'))}
  {check(ripe64({userData:{life:{water:performance.now()-8000}}}))}
+ {trade65('番茄',3);check($('lanPanel').textContent.includes('10'));dismiss()}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')
