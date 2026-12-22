@@ -54,6 +54,8 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await click('fNext')
  }
  await click('fWord');await solve();await spell();await solve();await click('fAgain')
+
+ await click('fHanzi');await solve();await spell();await solve();await click('fAgain')
  await click('fBack')
  assert.equal(await p.evaluate(()=>city.length),0)
  assert.deepEqual(errors,[]);console.log('family PASS',process.argv[2])

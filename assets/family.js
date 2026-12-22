@@ -225,6 +225,22 @@ const family=(()=>{
  arrange(icon+' 按顺序拼出 '+en,en,'顺序是 '+[...en].join(' · '),'拼好了！'+en+' 和 '+en.toLowerCase()+' 是同一个词。'),
  quiz('哪个图表示 '+en.toLowerCase()+'？',options(words.map(w=>w[0]),icon),'回想刚才包裹上的图案。',icon+' '+en.toLowerCase()+'，你记住了！')]
  }})
+
+ const phrases=['小猫','小狗','小猪','金鱼','小鸟','白马','水牛','山羊','月亮','日出','大树','花朵','下雨','火车','河水','高山','汽车','小船','书本','双手','眼睛','开口','耳朵','开门']
+ const riddles=[
+ ['日和月站在一起，组成哪个字？','明','日月一起照，光明的明。'],
+ ['两个木并排，组成哪个字？','林','两棵树木组成树林的林。'],
+ ['上面一个木，下面两个木。','森','许多树，变森林。'],
+ ['一个人靠在树旁。','休','人靠着树，休息的休。'],
+ ['小字在上，大字在下。','尖','上面小，下面大，顶端尖。'],
+ ['一口咬掉牛尾巴。','告','牛字下方的竖缩短，下面添一个口。']]
+ activities.push({id:'Hanzi',icon:'📚',title:'识字书屋',detail:'看图识字 · 猜字谜',color:'#cce9e7',praise:'试着用今天的词说一句话，请家人接下一句。',create:()=>{
+ const item=pick(words),[icon,cn]=item,phrase=phrases[words.indexOf(item)]
+ const [title,answer,why]=pick(riddles)
+ return [quiz(icon+' 找一找，哪个字和图片相配？',options(words.map(w=>w[1]),cn),'它藏在“'+phrase+'”里面。',icon+' '+cn+'，可以组成“'+phrase+'”。'),
+ arrange('点字组词 '+phrase,phrase,'先选“'+phrase[0]+'”。','一起读一读：'+phrase+'。'),
+ quiz(title,options(riddles.map(r=>r[1]),answer),why,'谜底是“'+answer+'”。'+why)]
+ }})
  return {home}
 })()
 if(town){
