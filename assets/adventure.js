@@ -1,4 +1,4 @@
-const drivable=new Set(['车',fireID,'火车','飞机','公交车','救护车','警车','校车'])
+const drivable=new Set(['车',fireID,'火车','飞机','公交车','救护车','警车','校车','船','直升机','挖掘机'])
 const thumbCache=new Map()
 function openGallery(){
  shade.innerHTML='<section id="gallery20"><div id="tabs20"></div><article id="models20"></article></section>'
@@ -7,11 +7,17 @@ function openGallery(){
  '积木':[...basicBricks,...designs.filter(Boolean).map(d=>'brick:'+d.id)],
  '车船':[fireID,'车','火车','飞机','船',...traffic.filter(v=>v!=='火车'),'宇宙车'],
  '建筑':houses,
- '伙伴':['人','小狗','树','松树','花坛','风车','帐篷','喷泉','长椅','路灯','站牌','围栏'],
+ '伙伴':['人','恐龙','小狗','树','松树','花坛','风车','帐篷','喷泉','长椅','路灯','站牌','围栏'],
  '自然':['草地','小花草地','水','沙地','雪地','石板','云','彩虹','太阳'],
- '道路':['公路','十字路口','红绿灯','灯控斑马线','斑马线','人行道','停车位',...streetMap.keys()]
+ '道路':['赛道旗','公路','十字路口','红绿灯','灯控斑马线','斑马线','人行道','停车位',...streetMap.keys()]
  }
  if(!visiting)sets['作品']=library.map(v=>v.id)
+ const valid=new Set(Object.values(sets).flat())
+ const stars=new Set(JSON.parse(localStorage.stars23||'[]'))
+ if(!visiting){
+ sets['收藏']=[...stars].filter(t=>valid.has(t))
+ sets['最近']=JSON.parse(localStorage.recent23||'[]').filter(t=>valid.has(t))
+ }
  let generation=0
  const pages=document.createElement('div')
  $('gallery20').append(pages)
@@ -27,11 +33,24 @@ function openGallery(){
  const id=generation
  cards.replaceChildren();cards.scrollTop=0
  for(let tab of tabs.children)tab.className=tab.textContent===name?'on':''
+ if(!sets[name].length)cards.textContent=name==='收藏'?'点模型右上角的星星收藏':'放置过的模型会出现在这里'
  const todo=[];if(name==='积木'&&!visiting)button(cards,'＋ 造积木',maker,'makeBrick')
  for(let type of sets[name].slice(start,start+size)){
  const item=library.find(v=>v.id===type)
   const b=button(cards,item?.name||brickLabel(type),()=>pickType(type))
  libraryDrag(b,type)
+ if(!visiting){
+ const star=document.createElement('span');star.className='star23';b.append(star)
+ star.setAttribute('role','button');star.tabIndex=0
+ function renderStar(){star.textContent=stars.has(type)?'★':'☆';star.setAttribute('aria-label',stars.has(type)?'取消收藏':'收藏模型')}
+ renderStar()
+ star.onpointerdown=e=>e.stopPropagation()
+ star.onclick=e=>{
+ e.stopPropagation();stars.has(type)?stars.delete(type):stars.add(type)
+ localStorage.stars23=JSON.stringify([...stars]);sets['收藏']=[...stars].filter(t=>valid.has(t))
+ renderStar();if(name==='收藏')renderTab(name,0)
+ }
+ }
 const img=new Image();img.draggable=false;b.prepend(img)
  if(thumbCache.has(type))img.src=thumbCache.get(type)
  else todo.push([type,img])

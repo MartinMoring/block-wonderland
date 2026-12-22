@@ -14,7 +14,7 @@ function storeList(key,list){try{writeRecord(key,JSON.stringify(list));return tr
 clearBtn.onclick=()=>ask('清空世界里的所有模型？',()=>{remember();city=[];refresh();say('已清空，可撤销')})
 if(selecting)picker();else initTown()
 function model(item){
- const shared=tiles.includes(item.type)&&!item.tint&&item.surface==null&&!['十字路口','灯控斑马线'].includes(item.type)
+ const shared=!['地势','森林','花草'].includes(item.type)&&tiles.includes(item.type)&&!item.tint&&item.surface==null&&!['十字路口','灯控斑马线'].includes(item.type)
  if(shared&&tileCache.has(item.type)){
  const clone=tileCache.get(item.type).clone();locate(clone,item);return clone
  }
@@ -22,7 +22,7 @@ function model(item){
  let group=new T.Group()
  const box=(w,h,d,color,x,y,z)=>mesh(new RoundedBoxGeometry(w,h,d,1,Math.min(.09,h/4)),color,x,y,z,group)
  const ball=(rad,col,x,y,z)=>mesh(new T.SphereGeometry(rad,14,10),col,x,y,z,group)
- if(isBrick(item.type)){
+ if(landscapeModel(item,group,box,ball)){}else if(isBrick(item.type)){
  const t=brickIndex(item.type),prev=m;m=item.surface??0
  group.add(block([t,0,0,0,0,t%6]));m=prev
  }else if(!townKit(item.type,group,box,ball))switch(item.type){case '草地':case '小花草地':lawn(group,item.type==='小花草地');break;case fireID:fireTruck(group);break;case paperID:paperHouse(group);break
@@ -111,7 +111,7 @@ function model(item){
 }
 function locate(g,v){g.position.set(v.x,altitude(v)+(tiles.includes(v.type)?0:.105),v.z);g.rotation.set(0,v.q*Math.PI/2,0);g.scale.setScalar(v.scale||1)}
 function remember(){window.forgetRedo?.();past.push(JSON.stringify(city));if(past.length>30)past.shift()}
-function commit(){window.lanCommit?.();if(!visiting)storeList(cityKey,city)}
+function commit(){rebuildLand();window.lanCommit?.();if(!visiting)storeList(cityKey,city)}
 function dropGroup(g){while(g.children.length)dispose(g.children[0]);s.remove(g)}
 function refresh(){window.resetPick?.();units.forEach(dropGroup);units=city.map(model);units.forEach(g=>s.add(g));mark(-1);commit()}
 
@@ -131,10 +131,12 @@ function project(e){
 }
 function point(e){
  let p=project(e);if(!p)return
- let a=action,v=a.v;if(a.i<0&&altitude(v)){let pt=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-altitude(v)),new T.Vector3());if(pt)p=pt}
+ let a=action,v=a.v;if(a.i<0&&altitude({type:v.type})){let pt=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-altitude(v)),new T.Vector3());if(pt)p=pt}
  let step=tiles.includes(v.type)?4:.5
  for(let key of ['x','z'])v[key]=Math.max(-edge,Math.min(edge,Math.round((p[key]-a.offset[key])/step)*step))
- if(isBrick(v.type)&&!v.group)snapBrick(e,a);locate(a.g,v);if(a.i>=0){window.dragSet?.(a,false);mark(a.i)}
+ if(a.i<0&&!tiles.includes(v.type)&&!altitude({type:v.type}))v.h=Math.max(0,elevation(v.x,v.z))
+ if(isBrick(v.type)&&!v.group&&(a.i<0||currentSet().length===1))snapBrick(e,a);locate(a.g,v);if(a.i>=0){window.dragSet?.(a,false);mark(a.i)}
+ previewPlacement(a)
 }
 function begin(e){
  if(visiting&&viewOnly){
@@ -157,25 +159,29 @@ function begin(e){
 function motion(e){
  let a=action;if(!a||a.id!==e.pointerId)return
  let dx=e.clientX-a.x,dy=e.clientY-a.y
- if(!a.moved&&Math.hypot(dx,dy)<5)return;a.moved=true
+ if(!a.moved&&Math.hypot(dx,dy)<(e.pointerType==="touch"?13:8))return;a.moved=true
  if(a.g){a.g.visible=true;point(e)}
  else{angle=a.angle-dx*.009;tilt=Math.max(.15,Math.min(1.565,a.tilt+dy*.007));orbit()}
 }
 function finish(e){
  let a=action;if(!a||a.id!==e.pointerId)return
  action=null;if(!a.g)return
-  if(e.type==='pointercancel'){
+ endPlacement(a)
+ if(a.invalid&&e.type!=='pointercancel')say('红色区域放不下，换个位置试试')
+ if(a.invalid||e.type==='pointercancel'){
  if(a.i<0)dropGroup(a.g);else units.forEach((g,i)=>locate(g,city[i]))
  mark(-1);return
  }
-if(a.i>=0){if(a.moved){remember();window.dragSet?.(a,true);city[a.i]=a.v;commit()}return}
- remember();city.push(a.v);units.push(a.g);mark(city.length-1);commit();choice=null;tip.style.display='none';tray.querySelectorAll('.on:not([id])').forEach(b=>b.classList.remove('on'))
+if(a.i>=0){if(a.moved){remember();window.dragSet?.(a,true);const old=city[a.i];city[a.i]=a.v
+ if(roadKind(a.v.type))updateRoads(new Set([old.x+','+old.z,a.v.x+','+a.v.z]))
+ commit()}return}
+ remember();city.push(a.v);units.push(a.g);useModel(a.v.type);if(roadKind(a.v.type))updateRoads(new Set([a.v.x+","+a.v.z]));mark(city.length-1);commit();choice=null;tip.style.display='none';tray.querySelectorAll('.on:not([id])').forEach(b=>b.classList.remove('on'))
 }
 function initTown(){library=[paperItem,fireItem,...library]
  window.outline=new T.Box3Helper(new T.Box3(),0xff7117);outline.visible=false;s.add(outline);s.add(land);document.body.className='town';bar.replaceChildren();tray.replaceChildren();side.replaceChildren(plus,minus,view,clearBtn)
  s.background=new T.Color(0xb5e7ff)
- mesh(new T.BoxGeometry(span,.5,span),0x98cf72,0,-.25,0)
- let grid=new T.GridHelper(span,span/2,0x8ac56b,0x8ac56b);grid.position.y=.005;s.add(grid)
+ floorMesh=mesh(new T.PlaneGeometry(span,span,span,span).rotateX(-Math.PI/2),0x98cf72,0,0,0)
+ let grid=new T.GridHelper(span,span/2,0x8ac56b,0x8ac56b);grid.position.y=.005;s.add(grid);lines23=grid
  button(bar,'↶ 撤销',()=>{if(past.length){city=JSON.parse(past.pop());refresh()}},'revert')
  button(bar,'转向',()=>{if(selected<0)return say('先点一个模型');remember();let v=city[selected];v.q=(v.q+1)%4;locate(units[selected],v);mark(selected);commit()},'spin')
  button(bar,'移除',()=>{if(selected<0)return say('先点一个模型');remember();city.splice(selected,1);refresh()},'removeBtn')

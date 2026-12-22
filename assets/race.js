@@ -129,7 +129,7 @@ function startRace(){
  }a.style.transform='rotateX('+x+'deg) rotateY('+y+'deg) translateZ(4vh)';die.append(a)})
  roll=button(foot,'摇骰子',play,'roll');ready()
  }
- function ready(){busy=false;roll.disabled=false;status.textContent='轮到'+names[turn]+(players[turn].twice?' · 双倍':'')}
+ function ready(){busy=false;roll.disabled=false;status.textContent='轮到'+names[turn]+(players[turn].shield?' · 护盾':'')+(players[turn].twice?' · 双倍':'')}
  async function walk(n){
  const player=players[turn],end=Math.min(path.length-1,Math.max(0,player.pos+n))
  while(player.pos!==end&&!closed){
@@ -148,7 +148,11 @@ function startRace(){
  await walk(n*(p.twice?2:1));p.twice=false;if(closed)return
  let event=events[p.pos],again=false
  if(event){
- let [code,label,idx]=event,eff=effects[code]
+ let [code,label,idx]=event
+ if(label==='幸运格'){code=['boost','again','double','rescue','back'][Math.floor(Math.random()*5)]}
+ if(code==='rescue'){p.shield=true;label+=' · 获得护盾'}
+ if(p.shield&&['stop','back'].includes(code)){p.shield=false;code='boost';label='护盾保护'}
+ let eff=effects[code]
  status.textContent=label+' · '+eff[2]
  if(idx!=null)mini[idx].scale.setScalar(1.2)
  await pause(1050);if(closed)return

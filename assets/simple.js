@@ -21,7 +21,7 @@ function libraryDrag(btn,type){
  }
  btn.onpointermove=e=>{
  if(start?.id!==e.pointerId)return
- if(!dragging&&Math.hypot(start.x-e.clientX,start.y-e.clientY)>12){
+ if(!dragging&&Math.hypot(start.x-e.clientX,start.y-e.clientY)>15){
  if($('paint').textContent.startsWith('结束'))$('paint').click()
  mark(-1);choice=null;dragging=true;shade.style.opacity='0'
  focus.y=altitude({type});orbit()
@@ -53,7 +53,21 @@ function snapBrick(e,a){
  v[axis]=base[axis]+T.MathUtils.clamp(Math.round((hit.point[axis]-base[axis])/.6),-2,2);v[other]=base[other]
  }
  }else{v.x=snap(v.x,w);v.z=snap(v.z,d)}
- let top=0
+ // Align centres and faces in world units even when the support is scaled.
+ const raw=hit?hit.point:{x:v.x,z:v.z}
+ for(const [axis,n] of [['x',w],['z',d]]){
+ let best=.34
+ for(let i=0;i<city.length;i++){
+ const b=city[i]
+ if(i===a.i||!isBrick(b.type)||Math.hypot(v.x-b.x,v.z-b.z)>Math.max(w,d)*scale+8)continue
+ const extent=size(brickIndex(b.type),b.q)[axis==='x'?0:2]*(b.scale||1)
+ for(const offset of [0,(extent-n*scale)/2,(extent+n*scale)/2])for(const sign of [1,-1]){
+ const target=b[axis]+offset*sign,distance=Math.abs(raw[axis]-target)
+ if(distance<best){best=distance;v[axis]=target}
+ }
+ }
+ }
+ let top=Math.max(0,elevation(v.x,v.z))
  v.x=T.MathUtils.clamp(v.x,-edge,edge);v.z=T.MathUtils.clamp(v.z,-edge,edge)
  city.forEach((b,i)=>{
  if(a.i===i)return
@@ -63,7 +77,7 @@ function snapBrick(e,a){
  top=Math.max(top,scale===1&&f===1?contact(t,v.q,v.x,v.z,u,b.q,b.x,b.z,altitude(b)):altitude(b)+H*f)
  }else if(i===idx)top=Math.max(top,new T.Box3().setFromObject(units[i]).max.y-.105)
  })
- v.h=Math.min(128,Math.max(0,top))
+ a.snapped=true;a.tooHigh=top>128;v.h=Math.min(128,Math.max(0,top))
 }
 function dayCycle(t){
  const hour=(8+t/30)%24
@@ -103,6 +117,7 @@ function physics21(){
  const now=performance.now();if(!moving.length)return
  sim.step(1/60,Math.min(.08,(now-last)/1000),5);last=now
  for(let [b,g,o] of moving){
+ if(g.userData.carried)continue
  g.quaternion.copy(b.quaternion);g.position.copy(b.position).sub(o.clone().applyQuaternion(g.quaternion))
  }
  }
@@ -118,7 +133,8 @@ function worldUI(){
  shade.innerHTML='<section><h3>世界菜单</h3></section>'
  const p=shade.firstChild
  function row(label,fn){button(p,label,()=>{shade.replaceChildren();fn()})}
- row('视角',views)
+ row('玩法',gameMenu);row('视角',views);row('天气',weatherMenu)
+ if(!visiting||!viewOnly)row('框选',boxSelect)
  if(!online){row('双人比赛',()=>$('raceOpen').click());row('清空世界',()=>clearBtn.click())}
  if($('roomBtn'))row(online?'共建房间':'三人共建',roomDialog)
  row('设置',settingsPanel);row('关闭',()=>{})
@@ -147,6 +163,7 @@ function worldUI(){
  run.addEventListener('click',()=>{
  layout();choice=null
  if($('paint').textContent.startsWith('结束'))$('paint').click()
+ if(!running||game?.id===5)endGame()
  if(running){simulate=physics21();dayCycle(0)}
  else{simulate=null;dayCycle(0)}
  })
@@ -249,4 +266,4 @@ function gestures(){
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)
  el.addEventListener('wheel',e=>{if(!running){zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.065,5);orbit()}})
 }
-if(town)worldUI()
+if(town){worldUI();weather(localStorage[cityKey+'.weather'])}

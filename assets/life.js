@@ -1,0 +1,98 @@
+const rules23=['自动','静止','转圈','跳跃','巡逻','消防救援','接送病人','接送乘客','上学购物','起飞降落','水上航行']
+function behaviorEditor(edit){
+ const pane=roomPanel('行为编辑器'),v=city[selected]
+ const select=(list,n)=>{
+ const b=document.createElement('select');pane.append(b)
+ list.forEach(name=>b.add(new Option(name)));b.selectedIndex=n||0
+ return b
+ }
+ const when=select(['运行时','白天','夜晚','收到警报'],v.rule?.[0])
+ const what=select(rules23,v.rule?.[1])
+ const steps=['使用默认行为','停在原地','旋转一周 → 重复','向上跳 → 落地','前进 → 返回','出发 → 房屋喷水 → 返回消防站','去小房子 → 接病人 → 医院','站牌停车 → 学校下车','小房子 → 学校 → 商场 → 回家','跑道 → 飞行 → 降落','水面航行 → 靠岸']
+ what.onchange=()=>explain(pane,steps[what.selectedIndex]);what.onchange()
+ button(pane,'保存规则',()=>{dismiss();edit(items=>items.forEach(v=>v.rule=[when.selectedIndex,what.selectedIndex]))})
+ button(pane,'返回',dismiss)
+}
+let alarmUntil=0
+const defaults23={'警车':4,[fireID]:5,'救护车':6,'公交车':7,'校车':7,'人':8,'飞机':9,'船':10}
+function prepareLife(){
+ const find=(...types)=>city.find(v=>types.includes(v.type))
+ const home=find('小房子','楼房','面包店'),hospital=find('医院',paperID),school=find('学校')
+ const waters=city.filter(v=>v.type==='水'||v.type==='桥梁')
+ const runway=city.filter(v=>roadKind(v.type)==='跑道')
+ const stops=city.filter(v=>['车站','站牌','学校'].includes(v.type))
+ const signals=city.filter(v=>['红绿灯','十字路口','灯控斑马线'].includes(v.type))
+ const agents=[]
+ city.forEach((v,i)=>{
+ const g=units[i],code=v.rule?.[1]||defaults23[v.type]||0
+ const path=({5:[find('消防站')||v,home],6:[hospital,home],7:[find('站牌'),school],8:[home,school,find('商场')],9:runway.length>1?[runway[0],runway.at(-1)]:[v,{x:Math.min(edge,v.x+14),z:Math.max(-edge,v.z-9)}],10:[...waters]})[code]?.filter(Boolean)
+ if(code===10&&path.length>2)path.push(...path.slice(1,-1).reverse())
+ const state=g.userData.life={path,code,time:0,prev:0,stop:null,signals,stops}
+ if(code===5||code===6||code===7){
+ const extra=new T.Group();s.add(extra);agents.push(extra);state.extra=extra
+ if(code===5){
+ for(let j=0;j<14;j++)mesh(new T.SphereGeometry(.19,6,5),0x5bcbff,0,0,0,extra)
+ for(let j=0;j<3;j++)mesh(new T.ConeGeometry(.55,1.8,7),j===1?0xffbf29:0xf65a30,j-1,1,0,extra)
+ }else{
+ const person=model({type:'人',x:0,z:0,q:0});extra.add(...[...person.children]);extra.scale.setScalar(.72)
+ }
+ extra.visible=false
+ }
+ })
+ return ()=>{agents.forEach(dropGroup);units.forEach(g=>{delete g.userData.life;g.rotation.z=0})}
+}
+function runLife(g,v,i,t,route){
+ const state=g.userData.life
+ if(!state||v.locked||v.group)return false
+ const {code,path,extra,stops,signals}=state
+ const dt=Math.min(.15,t-state.prev);state.prev=t
+ const night=(8+t/30)%24>=18||(8+t/30)%24<6
+ if(extra)extra.visible=false
+ if(v.type==='树'||v.type==='松树'){g.rotation.z=.045*Math.sin(t*2+v.x);g.scale.setScalar((v.scale||1)*(.75+.25*Math.min(1,t/45)))}
+ if(houses.includes(v.type))for(const p of g.children)if(p.userData.behavior==='窗')p.material.emissive.setHex(night?0xffbb53:0)
+ const condition=v.rule?.[0]
+ if(condition===1&&night||condition===2&&!night||condition===3&&performance.now()>alarmUntil)return true
+ if(code===1)return true
+ if(code===2){g.rotation.y=v.q*Math.PI/2+t;return true}
+ if(code===3){g.position.y=altitude(v)+.105+Math.abs(Math.sin(t*3));return true}
+ if(route&&(!v.rule?.[1]||code===7)&&!([5,6].includes(code)&&path?.length>1)){
+ const dx=Math.sin(g.rotation.y),dz=Math.cos(g.rotation.y)
+ const near=signals.some(p=>{
+ const x=p.x-g.position.x,z=p.z-g.position.z,d=x*dx+z*dz
+ return d>.3&&d<3.3&&Math.abs(x*dz-z*dx)<2.3&&(Math.floor(Date.now()/1000)+(Math.abs(dx)>.7&&p.type==='十字路口'?5:0))%10>=4
+ })
+ const station=(code===7||v.type==='火车')&&stops.find(p=>Math.hypot(p.x-g.position.x,p.z-g.position.z)<4)
+ if(!station)state.stop=null
+ if(station&&state.stop!==station){state.stop=station;state.until=t+2.5}
+ if(extra&&station&&state.until>t){extra.visible=true;extra.position.copy(g.position);extra.position.x+=1+Math.abs(state.until-t-1)}
+ if(!near&&!(state.until>t))state.time+=dt
+ drive(g,route,state.time*(v.type==='人'?.45:v.type==='火车'?1.4:1),v.type===fireID)
+ return true
+ }
+ if(code===4){
+ const angle=v.q*Math.PI/2
+ g.position.x=T.MathUtils.clamp(v.x+Math.sin(angle)*5*Math.sin(t),-edge,edge)
+ g.position.z=T.MathUtils.clamp(v.z+Math.cos(angle)*5*Math.sin(t),-edge,edge)
+ g.rotation.y=angle+(Math.cos(t)<0?Math.PI:0)
+ return true
+ }
+ if(!path||path.length<2)return false
+ state.time+=dt
+ const clock=state.time/(code===10?2:7),n=Math.floor(clock),phase=clock-n
+ const chain=path
+ const a=chain[n%chain.length],b=chain[(n+1)%chain.length]
+ const f=Math.min(1,phase*1.4),ratio=code===5||code===6||code===7||code===8?.78*f:f
+ g.position.x=a.x+(b.x-a.x)*ratio;g.position.z=a.z+(b.z-a.z)*ratio
+ g.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)-(v.type===fireID?Math.PI/2:0)
+ if(code===9)g.position.y=.16+Math.sin(f*Math.PI)*Math.max(6,altitude(v))
+ if(code===10)g.position.y=.16+.08*Math.sin(t*3)
+ if(extra&&code===5){
+ const fire=path[1];extra.visible=n%2===0
+ extra.children.forEach((p,j)=>{
+ if(j>=14){p.position.set(fire.x+j-15,3,fire.z);p.scale.y=Math.max(.01,1-Math.max(0,phase-.72)*4);return}
+ p.visible=f===1
+ const u=(t*1.8+j/14)%1;p.position.set(g.position.x+(fire.x-g.position.x)*u,2+3*Math.sin(Math.PI*u),g.position.z+(fire.z-g.position.z)*u)
+ })
+ }else if(extra){extra.visible=f===1;extra.position.copy(g.position);extra.position.x+=1.2+Math.sin(phase*12)}
+ return true
+}

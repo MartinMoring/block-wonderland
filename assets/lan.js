@@ -51,12 +51,12 @@ function bundle(items){
 }
 function validateOps(ops){
  const allowed=new Set([...basicBricks,...tiles,...houses,...fixtures,...traffic,fireID,paperID,'红绿灯','船','树','人','车','飞机','云','彩虹','太阳','宇宙车',...city.map(v=>v.type)])
- const props=new Set(['uid','x','z','q','h','type','surface','tint','scale','group','locked'])
+ const props=new Set(['uid','rule','level','x','z','q','h','type','surface','tint','scale','group','locked'])
  if(!Array.isArray(ops)||!ops.length||ops.length>5000)return false
  return ops.every(([a,b])=>{
  if(a?.locked||a&&b&&(a.uid!==b.uid||a.type!==b.type&&!(streetMap.has(a.type)&&streetMap.has(b.type))))return false
  if(!b)return !!a
- return Object.keys(b).every(k=>props.has(k))&&typeof b.uid==='string'&&/^[\da-z-]{3,50}$/.test(b.uid)&&allowed.has(b.type)&&
+ return (b.rule==null||Array.isArray(b.rule)&&b.rule.length===2&&b.rule.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=(i?10:3)))&&(b.level==null||b.type==='地势'&&Number.isInteger(b.level)&&Math.abs(b.level)<=8)&&Object.keys(b).every(k=>props.has(k))&&typeof b.uid==='string'&&/^[\da-z-]{3,50}$/.test(b.uid)&&allowed.has(b.type)&&
  [b.x,b.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=edge)&&Number.isInteger(b.q)&&b.q>=0&&b.q<4&&
  (b.h==null||Number.isFinite(b.h)&&b.h>=0&&b.h<=128)&&
  (b.scale==null||Number.isFinite(b.scale)&&b.scale>=.1&&b.scale<=10)&&
@@ -74,7 +74,7 @@ function lanRender(list){
  const g=model(v);s.add(g);return g
  })
  for(let [,g] of old.values())dropGroup(g)
- city=list;units=next;past.length=0;mark(city.findIndex(v=>v.uid===selectedId));awake()
+ city=list;units=next;rebuildLand();past.length=0;mark(city.findIndex(v=>v.uid===selectedId));awake()
 }
 function publish(){
  tagItems(city)

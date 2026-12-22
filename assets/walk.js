@@ -74,7 +74,7 @@ function installWalk(){
  flight=on;hud.classList.toggle('flying',on);fly.textContent=on?'落地':'飞行'
  }
  function spawn(){
- adventure.dismount()
+ adventure.leaveHome();adventure.dismount()
  const x=clamp(focus.x+(online?adventure.who*2.3:0),-bound,bound),z=clamp(focus.z+Math.min(12,span*.2),-bound,bound)
  const safe=(X,Z)=>!blocked(X,Z)&&!city.some(v=>altitude(v)<height&&Math.abs(v.x-X)<2.25&&Math.abs(v.z-Z)<2.25&&(roadKind(v.type)||v.type==='水'||!tiles.includes(v.type)))
 let start=[x,z]
@@ -99,7 +99,7 @@ eye.position.set(start[0],height,start[1]);setFlight(false)
  const v=city[i]
  if(altitude(v)>height)continue
  const solid=houses.includes(v.type)||v.type===paperID||typeof v.type==='number'
- if(solid)obstacles.push(new T.Box3().setFromObject(units[i]))
+ if(solid){const bounds=new T.Box3().setFromObject(units[i]);units[i].userData.entry=bounds;obstacles.push(bounds)}
  ctx.fillStyle=solid?'#f6a76f':v.type==='水'?'#44a5ec':roadKind(v.type)?'#fef8dc':'#549967'
  const w=Math.max(3,ratio*(solid?4:tiles.includes(v.type)?4:1))
  ctx.fillRect(110+v.x*ratio-w/2,110+v.z*ratio-w/2,w,w)
@@ -110,7 +110,7 @@ eye.position.set(start[0],height,start[1]);setFlight(false)
  }
  function exit(){
  if(!active)return
- adventure.dismount();followSky(null);active=false;clear();document.body.classList.remove('walking');toggle.textContent='第一人称'
+ adventure.clearExplore();adventure.dismount();followSky(null);window.playerPosition=null;active=false;clear();document.body.classList.remove('walking');toggle.textContent='第一人称'
  gridState.forEach(([p,visible])=>p.visible=visible);s.fog=oldFog;awake()
  }
  $('runWorld').addEventListener('click',()=>{if(!running)exit()})
@@ -126,8 +126,8 @@ eye.position.set(start[0],height,start[1]);setFlight(false)
  const n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.18)||1
  for(let i=0;i<n;i++){
  const nx=clamp(pos.x+dx/n,-bound,bound),nz=clamp(pos.z+dz/n,-bound,bound)
- if(flight||!blocked(nx,pos.z))pos.x=nx
- if(flight||!blocked(pos.x,nz))pos.z=nz
+ if(eye.position.y>185||flight||!blocked(nx,pos.z))pos.x=nx
+ if(eye.position.y>185||flight||!blocked(pos.x,nz))pos.z=nz
  }
  if(flight){
  const dy=[...lift.values()].reduce((a,b)=>a+b,0)+key('KeyE')-key('KeyQ')
@@ -135,13 +135,121 @@ eye.position.set(start[0],height,start[1]);setFlight(false)
  }
  eye.rotation.set(pitch,yaw,0,'YXZ')
  if(eye.aspect!==innerWidth/innerHeight){eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix()}
- const camera=adventure.update(dt,x,z);followSky(camera);r.render(s,camera)
+ window.playerPosition=eye.position;const camera=adventure.update(dt,x,z);followSky(camera);r.render(s,camera)
  map.drawImage(base,0,0);map.save();map.translate(110+pos.x*206/span,110+pos.z*206/span);map.rotate(-yaw)
  map.fillStyle='#d13224';map.strokeStyle='white';map.lineWidth=3;map.beginPath()
  map.moveTo(0,-15);map.lineTo(10,11);map.lineTo(0,7);map.lineTo(-10,11);map.closePath();map.fill();map.stroke();map.restore()
  return true
  }
 function walkExtras(){
+ let inside=null,third=false,pet=null,heldItem=null,hero=null
+ const follow=eye.clone()
+ function character(){
+ if(hero)dropGroup(hero)
+ hero=model({type:'人',x:0,z:0,q:0});s.add(hero)
+ const [skin,shirt,hair]=JSON.parse(localStorage.hero23||'[0,0,0]')
+ hero.children[0].material.color.setHex([0xeb603c,0x247ad6,0x60962e,0xe56bbe][shirt])
+ for(let i of [1,4,6])hero.children[i].material.color.setHex([0xffcb91,0xbb7851,0x754030][skin])
+ const cap=hero.children[2];cap.scale.y=[1,.65,1.32][hair];cap.material.color.setHex([0x492317,0x191731,0xf4b32e][hair])
+ if(hair===2)mesh(new T.SphereGeometry(.22,10,8),0xf4b32e,0,2.18,-.14,hero)
+ }
+ function wardrobe(){
+ shade.innerHTML='<section><h3>我的小人</h3></section>'
+ const pane=shade.firstChild,style=JSON.parse(localStorage.hero23||'[0,0,0]')
+ for(const [i,list] of [['浅肤色','小麦色','深肤色'],['橘红衣','海蓝衣','草绿衣','粉色衣'],['栗色短发','黑色平头','金色丸子头']].entries()){
+ const select=document.createElement('select');pane.append(select)
+ list.forEach(name=>select.add(new Option(name)));select.selectedIndex=style[i]
+ select.onchange=()=>style[i]=select.selectedIndex
+ }
+ button(pane,'穿好啦',()=>{localStorage.hero23=JSON.stringify(style);character();third=true;dismiss()})
+ }
+ function leaveHome(){
+ if(!inside)return
+ eye.position.copy(inside.back);dropGroup(inside.room);inside=null;resetMotion()
+ }
+ function home(){
+ const room=new T.Group(),back=eye.position.clone()
+ s.add(room);room.position.y=190
+ const box=(x,y,z,w,h,d,c)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z,room)
+ box(0,-.1,0,12,.2,12,0xe3b27c)
+ box(0,3.5,-6,12,7,.16,0x83c5d7);box(0,3.5,6,12,7,.16,0xffe5b4)
+ for(const x of [-6,6])box(x,3.5,0,.16,7,12,0xf2cf95)
+ box(0,7,0,12,.2,12,0xffecc2)
+ box(0,3.39,-4,12,.2,4,0x935a3a)
+ for(let i=0;i<10;i++)box(-4,(i+1)*.175,3.7-i*.6,2,(i+1)*.35,.61,0xe28a47)
+ const door=box(0,1.42,-5.75,1.8,2.84,.22,0xab513b)
+ const win=box(3,1.9,-5.76,2,1.6,.17,0xb7efff)
+ const lamp=box(0,3.1,0,1,.28,1,0xffe381)
+ const light=new T.PointLight(0xffecc5,1.4,10);light.position.set(0,2.9,0);lamp.add(light)
+ const lift=box(4,-.04,2,2.5,.12,2.5,0x2a9385)
+ box(0,.49,0,2,.98,1.1,0x57b4b6);box(0,3.9,-4,3,.8,1.4,0xfb8783)
+ inside={room,back,door,win,lamp,light,lift,rise:0,goal:0}
+ setFlight(false);eye.position.set(0,190+height,4);yaw=0;pitch=-.12;third=false
+ say('左边走楼梯 · 探索菜单可乘电梯、开灯和出门')
+ }
+ function indoorFrame(dt){
+ const p=eye.position,o=inside
+ p.x=clamp(p.x,-5.6,5.6);p.z=clamp(p.z,-5.6,5.6)
+ const lift=Math.abs(p.x-4)<1.3&&Math.abs(p.z-2)<1.3
+ o.rise+=clamp(o.goal-o.rise,-dt*2,dt*2);o.lift.position.y=o.rise-.04
+ const stair=p.x>=-5.2&&p.x<=-2.8
+ let level=lift?o.rise:stair?clamp(Math.ceil((4-p.z)/.6)*.35,0,3.5):p.z<=-2&&p.y>194?3.5:0
+ if(!lift&&!stair&&p.y>194&&p.z>-2&&o.rise>3)level=3.5
+ p.y=190+height+level
+ use.hidden=false;use.textContent='出门'
+ return eye
+ }
+ function exploreMenu(){
+ shade.innerHTML='<section id="explore23"><h3>自由探索</h3></section>'
+ const pane=shade.firstChild
+ function addAction(name,fn){button(pane,name,()=>{dismiss();fn()})}
+ if(inside){
+ const o=inside
+ addAction('楼梯口',()=>eye.position.set(-4,191.58,4))
+ addAction(o.goal?'电梯下楼':'电梯上楼',()=>{eye.position.set(4,191.58+o.rise,2);o.goal=o.goal?0:3.5})
+ addAction('开关灯',()=>{o.light.visible=!o.light.visible;o.lamp.material.emissive.setHex(o.light.visible?0xffc052:0)})
+ addAction('开关门',()=>o.door.rotation.y=o.door.rotation.y?0:1.46)
+ addAction('开关窗',()=>o.win.rotation.y=o.win.rotation.y?0:1.15)
+ addAction('出门',leaveHome)
+ }else if(riding<0&&passenger<0){
+ addAction(third?'第一人称':'第三人称',()=>third=!third)
+ addAction('装扮小人',wardrobe)
+ addAction(pet?'送小狗回家':'小狗跟随',()=>{if(pet){dropGroup(pet);pet=null}else{pet=model({type:'小狗',x:0,z:0,q:0});s.add(pet);pet.position.copy(eye.position)}})
+ addAction(heldItem?'放下':'拿起附近积木',()=>{
+ if(heldItem){heldItem.position.y=Math.max(0,elevation(heldItem.position.x,heldItem.position.z))+.105;heldItem=null;return}
+ const i=city.findIndex((v,i)=>isBrick(v.type)&&!v.locked&&!v.group&&units[i].position.distanceTo(eye.position)<4)
+ if(i<0)return say('请靠近一块积木')
+ heldItem=units[i];heldItem.userData.carried=true
+ })
+ addAction('回家',spawn)
+ }
+ if(!inside){
+ addAction('游戏玩法',gameMenu)
+ addAction('发出警报',()=>{alarmUntil=performance.now()+30000;chime(880);say('警报已发出')})
+ }
+ addAction('继续',()=>{})
+ }
+ button(hud,'探索',exploreMenu,'exploreBtn23')
+ function explorerCamera(dt){
+ const p=eye.position
+ if(!hero)character()
+ hero.visible=third
+ hero.position.copy(p);hero.position.y-=height;hero.rotation.y=yaw+Math.PI
+ if(pet){
+ pet.visible=true
+ pet.position.lerp(new T.Vector3(p.x+1.2,p.y-height,p.z+1),Math.min(1,dt*5));pet.lookAt(p.x,pet.position.y,p.z)
+ }
+ if(heldItem)heldItem.position.copy(p).add(new T.Vector3(-Math.sin(yaw)*1.8,-.68,-Math.cos(yaw)*1.8))
+ if(!third)return eye
+ follow.aspect=eye.aspect;follow.updateProjectionMatrix()
+ follow.position.copy(p).add(new T.Vector3(Math.sin(yaw)*4,1.55-pitch*3,Math.cos(yaw)*4));follow.lookAt(p);return follow
+ }
+ function clearExplore(){
+ leaveHome()
+ if(hero){dropGroup(hero);hero=null}
+ if(pet){dropGroup(pet);pet=null}
+ heldItem=null
+ }
  const chase=eye.clone(),parked=new Set(),held=new Set(),avatars=new Map(),occupied=new Set()
  let riding=-1,heading=0,velocity=0,grounded=true,target=-1,routeTime=0,who=0,lastState='',trainRoute=null
  let jump=button(actions,'跳跃',hop,'jump20')
@@ -161,17 +269,18 @@ function walkExtras(){
  }
  function resetMotion(){velocity=0;grounded=true;seated=false}
  function floorAt(x,z,y){
- let ground=height
+ let ground=height+elevation(x,z)
  for(let i=0;i<city.length;i++){
  const v=city[i]
- if(!tiles.includes(v.type)||!altitude(v))continue
- const half=2*(v.scale||1),level=altitude(v)+height
+ if(!tiles.includes(v.type)||!altitude(v)&&v.type!=='桥梁')continue
+ const half=2*(v.scale||1),level=altitude(v)+height+(v.type==='桥梁'?.3:0)
  if(Math.abs(x-v.x)<half&&Math.abs(z-v.z)<half&&level<=y+.35)ground=Math.max(ground,level)
  }
  return ground
  }
  function canDrive(i){const v=city[i];return v&&drivable.has(v.type)&&!v.locked&&!v.group&&!occupied.has(i)}
  function vehicleMenu(){
+ if(inside)return say("先出门再选车")
  shade.innerHTML='<section id="rideChooser"><h3>选一辆车，直接出发</h3><article></article></section>'
  const a=shade.firstChild
  city.forEach((v,i)=>{if(canDrive(i))button(a.querySelector('article'),(v.type===fireID?'消防车':v.type)+' · '+(i+1),()=>{shade.replaceChildren();board(i)},'drive'+i)})
@@ -180,6 +289,7 @@ function walkExtras(){
  }
  function board(i){
  if(!canDrive(i))return
+ leaveHome()
  const t=city[i].type,g=units[i]
  if(t==='火车'){
  trainRoute=window.railPaths?.get(i)
@@ -196,7 +306,7 @@ function walkExtras(){
  hud.classList.toggle('fire20',t===fireID);clear();riding=i;parked.delete(i);flight=false;resetMotion()
  heading=g.rotation.y+(t===fireID?Math.PI/2:0)
  yaw=heading+Math.PI;pitch=-.23
- hud.classList.add('driving');hud.classList.toggle('flying',t==='飞机')
+ hud.classList.add('driving');hud.classList.toggle('flying',['飞机','直升机'].includes(t))
  speed.textContent=fast?'慢速':'加速';use.textContent=t==='飞机'?'下飞机':'下车';use.hidden=false
  $('walkHint').textContent=t==='火车'?'推摇杆沿轨道行驶':'左边转向和前进 · 右边转动镜头'
  $('walkHint').style.visibility='visible';setTimeout(()=>$('walkHint').style.visibility='hidden',3200)
@@ -208,7 +318,7 @@ function walkExtras(){
  resetMotion();clear();return
  }
  if(riding<0)return
- let g=units[riding],plane=city[riding].type==='飞机'
+ let g=units[riding],plane=['飞机','直升机'].includes(city[riding].type)
  const x=g.position.x+Math.cos(heading)*2.5,z=g.position.z-Math.sin(heading)*2.5
  parked.add(riding);riding=-1;spray.visible=false;waterUntil=0;hud.classList.remove('fire20');hud.classList.remove('driving');clear()
  eye.position.set(clamp(x,-bound,bound),Math.max(height,g.position.y+height),clamp(z,-bound,bound))
@@ -216,6 +326,7 @@ function walkExtras(){
  pitch=-.1;resetMotion();use.hidden=true
  }
  function interact(){
+ if(inside)return leaveHome()
  if(riding>=0||passenger>=0){dismount();return}
  if(target<0)return
  if(canDrive(target)){board(target);return}
@@ -223,14 +334,14 @@ function walkExtras(){
  if(t==='路灯'||t==='红绿灯'){g.visible=!g.visible;chime(510)}
  else if(t==='人'||t==='小狗'){bounce();chime(760);g.rotation.y+=Math.PI}
  else if(t==='长椅'){eye.position.y=1.02;chime(420);seated=true}
- else{chime(620);g.children.filter(p=>p.userData.behavior==='门').forEach(p=>p.position.x=Math.sign(p.position.x)*1.1);g.userData.openUntil=performance.now()+3000;say('欢迎来到'+(t===paperID?'儿童医院':t))}
+ else{home();chime(620);g.children.filter(p=>p.userData.behavior==='门').forEach(p=>p.position.x=Math.sign(p.position.x)*1.1);g.userData.openUntil=performance.now()+3000;say('欢迎来到'+(t===paperID?'儿童医院':t))}
  }
  let seated=false
  function promptNearby(){
  target=-1;let best=4.5
  city.forEach((v,i)=>{
  if(!canDrive(i)&&!['人','小狗','长椅','路灯','红绿灯',...houses,paperID].includes(v.type))return
- const p=units[i].position,d=Math.hypot(p.x-eye.position.x,p.z-eye.position.z,p.y+1-eye.position.y)
+ const p=units[i].position,d=units[i].userData.entry?.distanceToPoint(eye.position)??Math.hypot(p.x-eye.position.x,p.z-eye.position.z,p.y+1-eye.position.y)
  if(d<best){best=d;target=i}
  })
  use.hidden=target<0
@@ -240,6 +351,10 @@ function walkExtras(){
  }
  }
  function update(dt,x,z){
+ if(hero)hero.visible=false
+ if(pet)pet.visible=false
+ if(inside)return indoorFrame(dt)
+ if(heldItem&&(riding>=0||passenger>=0))heldItem=null
  if(passenger>=0){
  const g=units[passenger]
  eye.position.copy(g.position);eye.position.y+=height
@@ -259,9 +374,9 @@ function walkExtras(){
  if(grounded){eye.position.y=floor;velocity=0}
  }
  }
- return eye
+ return explorerCamera(dt)
  }
- const g=units[riding],v=city[riding],plane=v.type==='飞机'
+ const g=units[riding],v=city[riding],plane=['飞机','直升机'].includes(v.type)
  const dist=-z*dt*(fast?13:6)*(plane?1.5:1)
  if(v.type==='火车'){
  const n=trainRoute.chain.length-1,first=trainRoute.chain[0],end=trainRoute.chain[n]
@@ -350,10 +465,11 @@ function walkExtras(){
  button(row,'到身边',()=>{
  const v=members.get(id)
  if(!v)return roomDialog()
+ if(game?.id===8)return say('捉迷藏时不能传送')
  if(!running){focus.set(...v.xyz);orbit();awake()}
  else if(v.pose){
  if(!active)enter()
- dismount();clear();resetMotion()
+ leaveHome();dismount();clear();resetMotion()
  const [x,y,z]=v.xyz
  eye.position.set(clamp(x+1.8,-bound,bound),Math.max(height,y),clamp(z,-bound,bound))
  setFlight(y>height+1)
@@ -364,7 +480,7 @@ function walkExtras(){
  const v=members.get(id)
  if(!running||!v||v.car<0||!units[v.car])return roomDialog()
  if(!active)enter()
- dismount();clear();resetMotion();setFlight(false)
+ leaveHome();dismount();clear();resetMotion();setFlight(false)
  driver=id;passenger=v.car;yaw=v.pose[3];pitch=-.25
  use.hidden=false;use.textContent='下车';hud.classList.add('driving','passenger22');dismiss()
  },'ridePeer'+id)
@@ -393,7 +509,7 @@ function walkExtras(){
  const pose=active?pack([p.x,p.y,p.z,yaw,riding,g?.position.x||0,g?.position.y||0,g?.position.z||0,g?.rotation.y||0,performance.now()<waved?1:0]):'-'
  const selection=running||visiting&&viewOnly?[]:currentSet().map(i=>city[i]?.uid).filter(Boolean).slice(0,120)
  const center=active?p:units[selected]?.position||focus
- const row=pose+'|'+pack([profile(),performance.now()<until?emotion:0,passenger,center.x,center.y,center.z])+'|'+selection.join('.')
+ const row=pose+'|'+pack([profile(),performance.now()<until?emotion:0,passenger,center.x,center.y,center.z,game?.id||0,gameResult])+'|'+selection.join('.')
  const [live,slot,...others]=roomCall('pose '+row).split(' ')
  if(slot==null)return
  who=Number(slot)
@@ -407,9 +523,9 @@ function walkExtras(){
  if(id===who||!inks[id]||!values||values==='-')continue
  const [body,meta,claims='']=values.split('|')
  const fields=meta?.split(',').map(Number)
- if(fields?.length!==6||!fields.every(Number.isFinite))continue
- const [face,emoji,seat,...xyz]=fields
- const other={face:names[face]?face:id,emoji,seat,xyz,ids:claims.split('.').filter(Boolean),car:-1}
+ if(fields?.length!==8||!fields.every(Number.isFinite))continue
+ const [face,emoji,seat,x,y,z,mode,result]=fields,xyz=[x,y,z]
+ const other={game:mode,result,face:names[face]?face:id,emoji,seat,xyz,ids:claims.split('.').filter(Boolean),car:-1}
  members.set(id,other)
  if(!running){
  other.ids.forEach(uid=>reserved.add(uid))
@@ -430,9 +546,15 @@ function walkExtras(){
  }
  }
  if(seat>=0)other.xyz[1]+=id*.65+.7
+ if(game?.id===8){if(tags.has(id))tags.get(id).hidden=true;continue}
  showTag(id,other,active?(riding>=0||passenger>=0?chase:eye):cam)
  }
  highlightSelections()
+ if(visiting&&running&&members.has(0)){
+ const mode=members.get(0).game
+ if([3,8].includes(mode)&&game?.id!==mode&&city.length===baseState.length)startGame(mode,true)
+ if(game?.remote&&game.id!==mode)endGame()
+ }
  if(!running&&selection.some(uid=>reserved.has(uid))){
  if(action)finish({pointerId:action.id,type:'pointercancel'})
  mark(-1);say('伙伴正在操作，稍后再试')
@@ -451,7 +573,7 @@ function walkExtras(){
  units.forEach(g=>{g.visible=true;g.userData.openUntil=0})
  }
  })
- return {update,hop,board,resetMotion,dismount,removePeers,controlled:i=>i===riding||parked.has(i)||occupied.has(i),get vehicle(){return riding},get who(){return who},get passenger(){return passenger},members}
+ return {clearExplore,leaveHome,update,hop,board,resetMotion,dismount,removePeers,controlled:i=>i===riding||parked.has(i)||occupied.has(i),get spraying(){return spray.visible},get vehicle(){return riding},get who(){return who},get passenger(){return passenger},members}
 }
 
  window.adventure=walkExtras()

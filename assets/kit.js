@@ -9,6 +9,7 @@ for(let road of streets)for(let part of joints){
  streetMap.set(type,[road,part]);tiles.push(type)
 }
 function roadKind(type){
+ if(type==='桥梁')return '公路'
  return streetMap.get(type)?.[0]||(['公路','十字路口','灯控斑马线','斑马线'].includes(type)?'公路':null)
 }
 function roadTexture(road,part){
@@ -49,7 +50,7 @@ function connectRoads(list,keys){
  for(const v of list)if(roadKind(v.type)&&!altitude(v))network.set(v.x+','+v.z,v)
  const changed=[]
  for(const [id,v] of network){
- if(v.locked||v.group||!streetMap.has(v.type))continue
+ if(v.locked||v.group||window.isReserved?.(v.uid)||!streetMap.has(v.type))continue
  let [road]=streetMap.get(v.type)
  const neighbors=[[0,-4],[4,0],[0,4],[-4,0]].map(([x,z])=>(v.x+x)+','+(v.z+z))
  if(keys&&!keys.has(id)&&!neighbors.some(k=>keys.has(k)))continue

@@ -84,6 +84,11 @@ function studio(){
  if(axis==='h'&&selected>=0){focus.y=altitude(city[selected]);orbit()}
  }
   window.axisMove=(axis,n,record)=>edit(items=>items.forEach(v=>v[axis]=(axis==='h'?altitude(v):v[axis])+n),record)
+ window.chooseMany=ids=>{
+ mark(-1)
+ for(const i of ids)if(!family(i).some(j=>reserved.has(city[j].uid)))family(i).forEach(j=>chosen.add(j))
+ mark([...chosen].pop()??-1)
+ }
  window.currentSet=()=>[...chosen]
 $('spin').onclick=()=>edit(items=>{
  const {x,z}=city[selected]
@@ -111,6 +116,10 @@ $('spin').onclick=()=>edit(items=>{
  const item={id:Date.now(),name:'积木作品 '+(saved.length+1),blocks,material:0}
  if(storeList('models',[...saved,item])){library.push(item);say('已保存到模型库 · 作品')}
  })
+ option('rules23','行为',()=>behaviorEditor(edit))
+ option('box23','框选',boxSelect)
+ option('repeat23','连续复制',repeatModels)
+ if(chosen.size>1)option('align23','一键对齐',()=>alignment(edit))
  option('multiTool',multi?'结束多选':'多选',()=>{multi=!multi;brush='';$('paint').textContent='画笔';say(multi?'点选其他模型，再打开工具箱':'多选已结束')})
  option('copySet','复制',()=>{
  if(lock())return say('请先解锁')
@@ -130,20 +139,29 @@ $('spin').onclick=()=>edit(items=>{
  if(brush){brush='';$('paint').textContent='画笔';return}
  shade.innerHTML='<section><h3>拖动铺设</h3><div></div><p>点击同一位置会替换原地块</p></section>'
  const a=shade.firstChild
- for(let t of [...streets,...tiles.filter(v=>!streetMap.has(v)&&v!=='公路')])button(a.firstElementChild.nextElementSibling,t,()=>{
- brush=streets.includes(t)?t+'直道':t;choice=null;multi=false;mark(-1);$('paint').textContent='结束 · '+t;shade.replaceChildren()
+ for(let t of [...streets,...landscapes,...tiles.filter(v=>!landscapes.includes(v)&&v!=='地势'&&!streetMap.has(v)&&v!=='公路')])button(a.firstElementChild.nextElementSibling,t,()=>{
+ brush=streets.includes(t)?t+'直道':t==='沙滩'?'沙地':t;choice=null;multi=false;mark(-1);$('paint').textContent='结束 · '+t;shade.replaceChildren()
  })
  button(a,'笔宽 '+(radius?3:1),e=>{radius=radius?0:1;e.target.textContent='笔宽 '+(radius?3:1)})
  button(a,'取消',()=>shade.replaceChildren())
  })
  function paint(x,z,q){
+ if(brush==='桥梁')return bridge(x,z,q,stamp)
+ stamp(x,z,q)
+ }
+ function stamp(x,z,q){
  for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
  const X=x+dx*4,Z=z+dz*4,key=X+','+Z
  if(Math.abs(X)>edge||Math.abs(Z)>edge||stroke.keys.has(key))continue
  stroke.keys.add(key)
  const i=city.findIndex(v=>tiles.includes(v.type)&&v.x===X&&v.z===Z&&!altitude(v))
- if(i>=0&&(city[i].locked||city[i].group))continue
- let v={x:X,z:Z,q,type:brush},g=model(v);s.add(g)
+ if(i>=0&&(city[i].locked||city[i].group||reserved.has(city[i].uid)))continue
+ let v={x:X,z:Z,q,type:brush}
+ if(brush==='桥梁'&&i>=0&&!['水','桥梁'].includes(city[i].type))continue
+ if(['隆起','下挖','平整'].includes(brush)){
+ v.type='地势';v.level=brush==='平整'?0:T.MathUtils.clamp((city[i]?.level||0)+(brush==='隆起'?1:-1),-8,8)
+ }
+ const g=model(v);s.add(g)
  if(i<0){city.push(v);units.push(g)}else{dropGroup(units[i]);city[i]=v;units[i]=g}
  }}
  function trace(e){
@@ -155,7 +173,7 @@ $('spin').onclick=()=>edit(items=>{
  if(a!==x&&brush==='公路'&&stroke.keys.size===1){stroke.keys.clear();paint(a,b,1)}
  while(a!==x){a+=Math.sign(x-a)*4;paint(a,b,1)}
  while(b!==z){b+=Math.sign(z-b)*4;paint(a,b,0)}
- stroke.pos=[x,z]
+ stroke.pos=[x,z];rebuildLand();updateRoads(stroke.keys)
  }
  window.abortBrush=()=>{if(stroke){stroke=null;city=JSON.parse(past.pop());refresh()}}
  window.toolStart=(e,type)=>{
@@ -167,14 +185,15 @@ $('spin').onclick=()=>edit(items=>{
  }
  el.onpointermove=e=>{if(stroke?.id===e.pointerId)trace(e)}
  el.onpointerup=el.onpointercancel=e=>{if(stroke?.id===e.pointerId){
- for(const v of connectRoads(city,stroke.keys)){const i=city.indexOf(v);dropGroup(units[i]);units[i]=model(v);s.add(units[i])}
+ if(e.type==='pointercancel')return abortBrush()
+ updateRoads(stroke.keys)
  stroke=null;commit();chime(380)}}
- let routes=new Map()
+ let routes=new Map(),cleanupLife
  const run=add('runWorld','▶ 运行',()=>{
- running=!running;if(running)routes=roadRoutes();window.railPaths=routes;mark(-1);clockStart=performance.now()
+ running=!running;if(running){routes=roadRoutes();cleanupLife=prepareLife()}else cleanupLife?.();window.railPaths=routes;mark(-1);clockStart=performance.now()
  document.body.classList.toggle('live',running)
  run.textContent=running?'■ 停止':'▶ 运行'
- if(!running)units.forEach((g,i)=>{locate(g,city[i]);moveParts(g,city[i].type,0,true);g.children.forEach(p=>{if(p.userData.savedLight){p.material.emissive.copy(p.userData.savedLight);delete p.userData.savedLight}})})
+ if(!running)units.forEach((g,i)=>{delete g.userData.carried;locate(g,city[i]);moveParts(g,city[i].type,0,true);g.children.forEach(p=>{if(p.userData.savedLight){p.material.emissive.copy(p.userData.savedLight);delete p.userData.savedLight}})})
  })
  add('helpKid','？',guide)
  function animate(now){
@@ -192,7 +211,7 @@ $('spin').onclick=()=>edit(items=>{
  return
  }
  if(!v.locked)moveParts(g,type,t);if(['热气球','直升机','小狗'].includes(type)&&!v.locked&&!v.group)g.position.y=altitude(v)+.105+(type==='小狗'?.22:.65)*Math.abs(Math.sin(t*(type==='小狗'?5:1.3)));let d=type==='人'?1.7:type==='云'?3:type==='飞机'?9:['车',fireID,'宇宙车','船'].includes(type)?5:0
- if(routes.has(i))drive(g,routes.get(i),t*(type==='人'?.45:type==='火车'?1.4:1),type===fireID)
+ if(runLife(g,v,i,t,routes.get(i)))return
  else if(d&&!v.locked&&!v.group){
  const a=g.rotation.y+(type===fireID?Math.PI/2:0),u=d*Math.sin(t*(type==='人'?.78:.49))
  g.position.x=bounded(v.x+Math.sin(a)*u);g.position.z=bounded(v.z+Math.cos(a)*u)

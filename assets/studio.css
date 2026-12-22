@@ -134,3 +134,15 @@ button{border-radius:13px;background:var(--paper);box-shadow:0 3px 0 #28363b29}
 #lanPanel h3,#lanPanel p{margin:4px;line-height:1.35}
 #lanPanel button,#lanPanel p,#team22,#team22 div{touch-action:pan-y}
 #lanPanel button{height:auto;min-height:34px;margin:3px;padding:.4em .75em}
+#marquee{position:fixed;inset:0;z-index:4;background:#0d655711;text-align:center}
+#marquee div{position:absolute;background:#04dfaf33;border:2px dashed teal;pointer-events:none}
+#marquee button{margin:10px}
+#models20 button{position:relative}
+.star23{position:absolute;right:0;top:0;color:#a96500;background:#fff8dc;border-radius:50%;width:32px;height:32px;line-height:32px;font-size:23px}
+#tabs20{display:flex;flex-wrap:wrap;justify-content:center}
+#tabs20 button{font-size:clamp(12px,1.65vw,16px);margin:2px;padding:0 .6em;height:8vh}
+#shade section{max-height:95vh;overflow:auto;touch-action:pan-y}
+#exploreBtn23{position:absolute;top:15vh;left:2%;height:9vh;background:#266d87;color:white}
+#shade select{padding:8px;border-radius:10px;font:inherit;margin:5px;touch-action:auto}
+#shade section button{touch-action:pan-y}
+#mission23{position:fixed;top:25%;left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;background:#fff6bc;color:#654325;height:auto;font-size:min(3.5vh,17px);padding:7px 12px}
