@@ -292,19 +292,19 @@ function walkExtras(){
  }
  return ground
  }
- function canDrive(i){const v=city[i];return v&&drivable.has(v.type)&&!v.locked&&!v.group&&!occupied.has(i)}
+ function canDrive(i){const v=city[i];return v&&drivable.has(vehicle59(v))&&!v.locked&&!v.group&&!occupied.has(i)}
  function vehicleMenu(){
  if(inside)return say("先出门再选车")
  shade.innerHTML='<section id="rideChooser"><h3>选一辆车，直接出发</h3><article></article></section>'
  const a=shade.firstChild
- city.forEach((v,i)=>{if(canDrive(i))button(a.querySelector('article'),(v.type===fireID?'消防车':v.type)+' · '+(i+1),()=>{shade.replaceChildren();board(i)},'drive'+i)})
+ city.forEach((v,i)=>{if(canDrive(i))button(a.querySelector('article'),(v.type===fireID?'消防车':v.role||v.type)+' · '+(i+1),()=>{shade.replaceChildren();board(i)},'drive'+i)})
  if(!a.querySelector('article').children.length)a.querySelector('h3').textContent='请先在世界里放入可驾驶的车辆'
  button(a,'取消',()=>shade.replaceChildren())
  }
  function board(i){
  if(!canDrive(i))return
  leaveHome()
- const t=city[i].type,g=units[i]
+ const t=vehicle59(city[i]),g=units[i]
  if(t==='火车'){
  trainRoute=window.railPaths?.get(i)
  if(!trainRoute){say('请把火车放到至少两格相连的铁路上');return}
@@ -332,7 +332,7 @@ function walkExtras(){
  resetMotion();clear();return
  }
  if(riding<0)return
- let g=units[riding],plane=['飞机','直升机'].includes(city[riding].type)
+ let g=units[riding],plane=['飞机','直升机'].includes(vehicle59(city[riding]))
  const x=g.position.x+Math.cos(heading)*2.5,z=g.position.z-Math.sin(heading)*2.5
  parked.add(riding);riding=-1;spray.visible=false;waterUntil=0;hud.classList.remove('fire20');hud.classList.remove('driving');clear()
  eye.position.set(clamp(x,-bound,bound),Math.max(height,g.position.y+height),clamp(z,-bound,bound))
@@ -363,7 +363,7 @@ function walkExtras(){
  use.hidden=target<0
  if(target>=0){
  const t=city[target].type
- use.textContent=t==='开关'?'按开关':t==='菜园'?'浇水':canDrive(target)?'驾驶'+(t===fireID?'消防车':t):t==='人'||t==='小狗'?'打招呼':t==='长椅'?'坐一下':t==='路灯'||t==='红绿灯'?'开关灯':'拜访'
+ use.textContent=t==='开关'?'按开关':t==='菜园'?'浇水':canDrive(target)?'驾驶'+(city[target].role||(t===fireID?'消防车':t)):t==='人'||t==='小狗'?'打招呼':t==='长椅'?'坐一下':t==='路灯'||t==='红绿灯'?'开关灯':'拜访'
  }
  }
  function update(dt,x,z){
@@ -392,7 +392,7 @@ function walkExtras(){
  }
  return explorerCamera(dt)
  }
- const g=units[riding],v=city[riding],plane=['飞机','直升机'].includes(v.type)
+ const g=units[riding],v=city[riding],plane=['飞机','直升机'].includes(vehicle59(v))
  const dist=-z*dt*(fast?13:6)*(plane?1.5:1)
  if(v.type==='火车'){
  const n=trainRoute.chain.length-1,first=trainRoute.chain[0],end=trainRoute.chain[n]
@@ -556,7 +556,7 @@ function walkExtras(){
  const obj=avatars.get(id)||avatar(id)
  obj.visible=i<0&&seat<0;obj.position.set(X,Y-height+(wave?.32:0),Z)
  obj.rotation.y=dir+Math.PI;obj.scale.setScalar(wave?1.24:1)
- if(i>=0&&units[i]&&drivable.has(city[i]?.type)){
+ if(i>=0&&units[i]&&drivable.has(vehicle59(city[i]))){
  if(i===riding&&id>who)continue
  if(i===riding){dismount();say('这辆车已有驾驶员')}
  if(!occupied.has(i)){
@@ -602,3 +602,5 @@ function walkExtras(){
 
 
 function petSize47(){return 1+Math.min(.4,JSON.parse(localStorage['pet47.'+(localStorage.child50||'main')]||'{"count":0}').count*.04)}
+
+function vehicle59(v){return v?.role==='汽车'?'车':v?.role||v?.type}
