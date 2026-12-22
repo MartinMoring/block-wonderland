@@ -32,3 +32,6 @@
 
 #family .tracePad{touch-action:none;width:42vh;height:42vh;background:#fffdf5;border-radius:18px}
 .traceScore{display:grid;gap:12px;color:#20675d}
+.rack b{font-size:7vh;letter-spacing:.15em;display:block;margin-bottom:3vh}
+#family .rack button{min-width:8vw;height:13vh;font-size:6vh;padding:0 .4em}
+.rack button:disabled{opacity:.32}

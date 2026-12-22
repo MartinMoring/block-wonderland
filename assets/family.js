@@ -195,6 +195,36 @@ const family=(()=>{
  const l=pick(alphabet),lower=l.toLowerCase()
  return [quiz('找出和 '+l+' 一样的字母',options(alphabet,l),'看清楚每一条线的方向。','这是大写字母 '+l+'。'),tracing(l),quiz(l+' 的小写是哪一个？',options(alphabet,l).map(c=>c.toLowerCase()),'找一找 '+lower+'。',l+' 和 '+lower+' 是一对。')]
  }})
+
+ const words=[
+ ['🐱','猫','CAT'],['🐶','狗','DOG'],['🐷','猪','PIG'],['🐟','鱼','FISH'],['🐦','鸟','BIRD'],['🐴','马','HORSE'],['🐮','牛','COW'],['🐑','羊','SHEEP'],
+ ['🌙','月','MOON'],['☀️','日','SUN'],['🌳','树','TREE'],['🌸','花','FLOWER'],['🌧️','雨','RAIN'],['🔥','火','FIRE'],['💧','水','WATER'],['⛰️','山','HILL'],
+ ['🚗','车','CAR'],['🚢','船','SHIP'],['📖','书','BOOK'],['✋','手','HAND'],['👁️','眼','EYE'],['👄','口','MOUTH'],['👂','耳','EAR'],['🚪','门','DOOR']]
+ function arrange(title,word,hint,why){
+ return {title,hint,why,draw(area,reply){
+ const rack=element(area,'div','','rack')
+ const out=element(rack,'b','＿'.repeat(word.length))
+ const tiles=element(rack,'div','','fAnswers')
+ let count=0
+ const letters=[...word]
+ letters.push(letters.shift())
+ for(const l of letters){
+ const b=button(tiles,l,()=>{
+ if(done)return
+ if(word[count]!==l)return reply(false,'再看看第 '+(count+1)+' 个位置。'+hint)
+ b.disabled=true;count++;chime(340+count*60)
+ out.textContent=word.slice(0,count)+'＿'.repeat(word.length-count)
+ reply(count===word.length,count===word.length?why:'拼对了，接着来。')
+ })
+ }
+ }}
+ }
+ activities.push({id:'Word',icon:'🔤',title:'单词快递',detail:'看图 · 拼单词',color:'#f9e4bd',praise:'单词包裹送达！和家人轮流读一遍。',create:()=>{
+ const [icon,cn,en]=pick(words.filter(w=>w[2].length<=4))
+ return [quiz(icon+' 选出对应的英文单词',options(words.map(w=>w[2]),en),'首字母是 '+en[0]+'，完整单词是 '+en+'。',icon+' '+cn+' 的英文是 '+en.toLowerCase()+'。'),
+ arrange(icon+' 按顺序拼出 '+en,en,'顺序是 '+[...en].join(' · '),'拼好了！'+en+' 和 '+en.toLowerCase()+' 是同一个词。'),
+ quiz('哪个图表示 '+en.toLowerCase()+'？',options(words.map(w=>w[0]),icon),'回想刚才包裹上的图案。',icon+' '+en.toLowerCase()+'，你记住了！')]
+ }})
  return {home}
 })()
 if(town){
