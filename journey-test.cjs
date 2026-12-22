@@ -42,6 +42,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  }
  {toggle54();check(document.body.classList.contains('kids54'));toggle54()}
  {check(typeof previewPlacement==='function')}
+ {array56();check($('lanPanel').querySelectorAll('select').length===2);dismiss()}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

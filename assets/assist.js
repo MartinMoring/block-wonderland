@@ -126,3 +126,27 @@ function alignment(edit){
  }
  button(pane,'取消',dismiss)
 }
+
+function array56(){
+ const ids=currentSet(),pane=roomPanel('镜像和阵列')
+ explain(pane,'以选中物为起点，设置数量和间距。圆形使用间距作为半径。')
+ const field=values=>{const e=document.createElement('select');for(const n of values)e.add(new Option(n,n));pane.append(e);return e}
+ const count=field([3,4,5,6,8]),gap=field([4,1,2,3,6,8,12])
+ function make(mode){
+ const n=+count.value,d=+gap.value,base=city[selected],out=[]
+ for(let j=1;j<(mode===0?2:mode===1?n*n:n);j++){
+ const angle=j*2*Math.PI/n,groups=new Map()
+ for(const i of ids){
+ const v={...city[i]};delete v.uid
+ if(v.group){if(!groups.has(v.group))groups.set(v.group,roomID());v.group=groups.get(v.group)}
+ if(!mode){v.x=2*base.x+d-v.x;v.q=(4-v.q)%4}
+ if(mode===1){v.x+=j%n*d;v.z+=Math.floor(j/n)*d}
+ if(mode===2){v.x+=d*Math.sin(angle);v.z+=d*(1-Math.cos(angle))}
+ if(Math.abs(v.x)>edge||Math.abs(v.z)>edge)return explain(pane,'超出边界，请减小间距')
+ out.push(v)
+ }}
+ dismiss();remember();city.push(...out);refresh();chooseMany(out.map(v=>city.indexOf(v)))
+ }
+ ;['左右镜像','方阵','圆环'].forEach((s,i)=>button(pane,s,()=>make(i)))
+ button(pane,'返回',dismiss)
+}

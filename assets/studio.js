@@ -117,6 +117,7 @@ $('spin').onclick=()=>edit(items=>{
  if(storeList('models',[...saved,item])){library.push(item);say('已保存到模型库 · 作品')}
  })
  option('rules23','行为',()=>behaviorEditor(edit))
+ option('advanced56','镜像和阵列',array56)
  option('box23','框选',boxSelect)
  option('repeat23','连续复制',repeatModels)
  if(chosen.size>1)option('align23','一键对齐',()=>alignment(edit))
