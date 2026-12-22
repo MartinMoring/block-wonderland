@@ -94,6 +94,9 @@ function runLife(g,v,i,t,route){
  const index=state.index||0,action=v.program[index]
  state.index=(index+1)%v.program.length
  state.next=t+(action===3?2:.65)
+ if(action===6&&!night||action===7&&!(window.playerPosition?.distanceTo(g.position)<5)||action===8&&!units.some(o=>o.userData.life?.on))state.index=(index+2)%v.program.length
+ if(action===9)g.position.y=Math.min(128,g.position.y+1)
+ if(action===10)g.position.y=Math.max(.105,g.position.y-1)
  if(action===0){g.position.x=T.MathUtils.clamp(g.position.x+Math.sin(g.rotation.y),-edge,edge);g.position.z=T.MathUtils.clamp(g.position.z+Math.cos(g.rotation.y),-edge,edge)}
  if(action===1)g.rotation.y+=Math.PI/2
  if(action===2)g.rotation.y-=Math.PI/2
@@ -152,12 +155,12 @@ function runLife(g,v,i,t,route){
 
 function programEditor(edit,v){
  const pane=roomPanel('拼动作 · 循环执行'),ops=[...(v.program||[])]
- const names=['前进一格','左转','右转','等待两秒','靠近时响铃','回原位']
+ const names=['前进一格','左转','右转','等待两秒','靠近时响铃','回原位','夜晚才做下一步','靠近才做下一步','开关开才做下一步','上升','下降']
  const trigger=document.createElement('select')
  ;['开始','白天','夜晚','警报'].forEach(s=>trigger.add(new Option(s)))
  trigger.selectedIndex=v.rule?.[0]||0;pane.append(trigger)
  const preview=()=>explain(pane,ops.map(i=>names[i]).join(' → ')||'点下方积木，最多 16 步')
- names.forEach((name,i)=>button(pane,name,()=>{if(ops.length<16)ops.push(i);preview()}).style.background=i===4?'#dfd6f3':'#cbe4f4')
+ names.forEach((name,i)=>button(pane,name,()=>{if(ops.length<16)ops.push(i);preview()}).style.background=i===4||i>=6&&i<=8?'#dfd6f3':'#cbe4f4')
  button(pane,'重复一遍',()=>{if(ops.length<=8)ops.push(...ops);preview()})
  button(pane,'退一步',()=>{ops.pop();preview()})
  button(pane,'保存',()=>{dismiss();edit(items=>items.forEach(o=>{o.program=ops;o.rule=[trigger.selectedIndex,0]}))},'save45')
