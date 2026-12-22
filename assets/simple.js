@@ -141,7 +141,7 @@ function worldUI(){
  row(localStorage.kids54?'切到高级模式':'切到儿童模式',toggle54)
  row(localStorage.free55?'开启吸附':'自由摆放',()=>{if(localStorage.free55)delete localStorage.free55;else localStorage.free55='1'})
  if(window.cut57!=null)row('恢复全部楼层',()=>filter57(null))
- row('设置',settingsPanel);row('关闭',()=>{})
+ row('🐿 果果建议',guide72);row('设置',settingsPanel);row('关闭',()=>{})
  },'menu21')
  function views(){
  shade.innerHTML='<section><h3>视角</h3></section>'

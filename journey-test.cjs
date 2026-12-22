@@ -58,6 +58,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {check(labs[1][6](5,5)[4].includes('animate'))}
  {for(const l of labs.slice(1))check(l[6](2,8)[4].includes('svg'))}
  {programEditor(()=>{},{});check($('lanPanel').textContent.includes('夜晚才做下一步'));dismiss()}
+ {guide72();check($('lanPanel').textContent.includes('果果'));dismiss()}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

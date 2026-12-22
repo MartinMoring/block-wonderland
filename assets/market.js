@@ -61,3 +61,21 @@ async function travel67(v){
  localStorage.lastWorld=sessionStorage.worldId=dest.id
  navigateTo('#town')
 }
+
+function guide72(){
+ const pane=roomPanel('🐿 果果 · 看看你的世界')
+ const has=type=>city.some(v=>v.type===type)
+ const tips=[
+ [!city.length,'先放一座小房子，让居民有家可回。','小房子'],
+ [has('菜园')&&!has('水厂'),'菜园附近十六格内放个水厂，试试自动浇水。','水厂'],
+ [has('学校')&&!has('站牌'),'校门口缺个站牌，给小朋友安排一个候车点吧。','站牌'],
+ [has('齿轮')&&!has('开关'),'给齿轮装个开关，八格以内就能控制。','开关'],
+ [has('小房子')&&!has('学校'),'居民可以去哪里上课？试着放一所学校。','学校'],
+ [!has('森林'),'种一片森林，给小镇添点绿。','森林'],
+ [true,'试试在路边放一盏灯，晚上会更亮。','路灯']]
+ const [,text,type]=tips.find(t=>t[0])
+ explain(pane,text)
+ button(pane,'听建议',()=>read36(text))
+ if(!visiting||!viewOnly)button(pane,'放置'+type,()=>pickType(type))
+ button(pane,'返回',dismiss)
+}
