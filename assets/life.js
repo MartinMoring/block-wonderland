@@ -23,12 +23,13 @@ function prepareLife(){
  const runway=city.filter(v=>roadKind(v.type)==='跑道')
  const stops=city.filter(v=>['车站','站牌','学校'].includes(v.type))
  const signals=city.filter(v=>['红绿灯','十字路口','灯控斑马线'].includes(v.type))
+ const places={home:find('小房子','楼房'),school:find('学校'),shop:find('商场'),park:find('喷泉','花坛')}
  const agents=[],switches=units.filter((g,i)=>city[i].type==='开关')
  city.forEach((v,i)=>{
  const g=units[i],code=v.rule?.[1]||defaults23[v.type]||0
  const path=({5:[find('消防站')||v,home],6:[hospital,home],7:[find('站牌'),school],8:[home,school,find('商场')],9:runway.length>1?[runway[0],runway.at(-1)]:[v,{x:Math.min(edge,v.x+14),z:Math.max(-edge,v.z-9)}],10:[...waters]})[code]?.filter(Boolean)
  if(code===10&&path.length>2)path.push(...path.slice(1,-1).reverse())
- const state=g.userData.life={switches,path,code,time:0,prev:0,stop:null,signals,stops}
+ const state=g.userData.life={places,switches,path,code,time:0,prev:0,stop:null,signals,stops}
  if(code===5||code===6||code===7){
  const extra=new T.Group();s.add(extra);agents.push(extra);state.extra=extra
  if(code===5){
@@ -91,6 +92,9 @@ function runLife(g,v,i,t,route){
  }
  return true
  }
+ if(v.type==='人'&&!v.rule&&!route&&state.places.home){
+ resident61(g,state.places,t,i);return true
+ }
  if(code===1)return true
  if(code===2){g.rotation.y=v.q*Math.PI/2+t;return true}
  if(code===3){g.position.y=altitude(v)+.105+Math.abs(Math.sin(t*3));return true}
@@ -148,4 +152,13 @@ function programEditor(edit,v){
  button(pane,'退一步',()=>{ops.pop();preview()})
  button(pane,'保存',()=>{dismiss();edit(items=>items.forEach(o=>{o.program=ops;o.rule=[trigger.selectedIndex,0]}))},'save45')
  button(pane,'取消',dismiss);preview()
+}
+
+function resident61(g,p,t,i){
+ const hour=(8+t/30)%24
+ const goal=(hour<6||hour>=18?p.home:hour<8?p.park:hour<12?p.school:hour<14?p.shop:hour<16?p.school:p.park)||p.home
+ const dx=goal.x+(i%3-1)*1.2-g.position.x,dz=goal.z+3-g.position.z
+ const d=Math.hypot(dx,dz)
+ if(d>.08){g.position.x+=dx/d*.035;g.position.z+=dz/d*.035;g.rotation.y=Math.atan2(dx,dz)}
+ g.visible=hour>=6&&hour<21
 }
