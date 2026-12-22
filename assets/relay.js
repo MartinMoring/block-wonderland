@@ -13,6 +13,26 @@ const relay={
  const head=document.createElement('h2'),note=document.createElement('p')
  box.append(head,note)
  if(!visiting)button(box,'结束',()=>this.stop(),'stop42')
+ if(code>=200000){
+ const reverse=code>=300000,designer=reverse===visiting
+ const pattern=['111010000','111101000','111010010','101101111','111110100','111100100'][code%6]
+ head.textContent=designer?'设计师 · 描述积木位置':'建造师 · 听描述搭积木'
+ note.textContent=designer?'从下往上、从左到右描述。':'点格子放积木，再点一次取下。'
+ const grid=document.createElement('div');grid.id='blind43';box.append(grid)
+ const cells=[...pattern].map((v,i)=>{
+ const cell=button(grid,'',()=>{if(!designer){cell.classList.toggle('filled');this.answer=0}})
+ cell.className=designer&&v==='1'?'filled':''
+ cell.setAttribute('aria-label','第'+(Math.floor(i/3)+1)+'层第'+(i%3+1)+'列')
+ return cell
+ })
+ if(!designer)button(box,'对比',()=>{
+ const hits=cells.filter((c,i)=>c.classList.contains('filled')===(pattern[i]==='1')).length
+ this.answer=hits===9?4:5
+ note.textContent=hits===9?'完全一样，配合成功！':'还有 '+(9-hits)+' 格不同，再聊一聊。'
+ },'compare43')
+ if(!visiting)button(box,'交换角色',()=>this.show(code+(reverse?-100000:100000)))
+ return
+ }
  const missions=['学校需要接送学生','小房子冒烟了，需要消防队','动物园需要运送一箱水果']
  head.textContent=visiting?'选择合适的车辆':'调度员 · 用语言描述任务'
  note.textContent=visiting?'听房主的描述，再选择。':missions[code%3]
@@ -26,7 +46,7 @@ const relay={
  const host=members.get(0)
  if(visiting&&host&&host.round!==this.round)this.show(host.round)
  if(!visiting&&this.round){
- const solved=[...members.values()].some(m=>m.round===this.round&&m.answer===this.round%3+1)
+ const solved=[...members.values()].some(m=>m.round===this.round&&m.answer===(this.round>=200000?4:this.round%3+1))
  if(solved)$('relay42').querySelector('h2').textContent='伙伴完成了任务！'
  }
  }

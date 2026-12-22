@@ -69,3 +69,9 @@ button{transition:transform .12s}
 
 #relay42{position:fixed;inset:0;z-index:12;background:#e3f2e9;text-align:center;overflow:auto;padding:10vh 5vw;touch-action:pan-y}
 #relay42 button{margin:6px}
+
+#blind43{display:grid;grid-template-columns:repeat(3,12vh);width:max-content;margin:auto;transform:scaleY(-1);border-top:5px solid #bc8959}
+#blind43 button{height:10vh;margin:3px;border-radius:8px;background:#fff8ed}
+#blind43 button.filled{background:#ec9979;box-shadow:inset 0 5px #c47355}
+#relay42:has(#blind43){padding:2vh}
+#relay42 h2,#relay42 p{margin:1.5vh}

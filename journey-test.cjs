@@ -18,6 +18,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {check(quests.get(15).vehicle==='车'&&planWorld(0).some(v=>v.type==='商场'))}
  {family.reward(1);family.home();$('fStars').click();$('jobs41').click();check($('family').textContent.includes('救援员 · 1'));$('fBack').click();$('fBack').click();$('fBack').click()}
  {relay.show(100002);check($('relay42'));relay.stop()}
+ {relay.show(200001);check($('blind43').children.length===9);relay.stop()}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')
