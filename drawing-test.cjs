@@ -7,6 +7,18 @@ p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
 p.setDefaultTimeout(4500)
 await p.goto(require('url').pathToFileURL(process.cwd()+'/assets/index.html').href)
 for(let id of ['createWorld','confirmWorld','moreKit','draw22'])await p.click('#'+id)
+assert.deepEqual(await p.evaluate(()=>{
+ const c=document.createElement('canvas');c.width=c.height=96
+ const d=c.getContext('2d'),g=d.createLinearGradient(0,0,96,0)
+ g.addColorStop(0,'#ad9f91');g.addColorStop(1,'#fff1e3')
+ d.fillStyle='#222';d.fillRect(0,0,96,96)
+ d.fillStyle=g;d.fillRect(6,6,84,84)
+ const blank=traceDrawing(d,96,40)
+ d.fillStyle='#93cff1';d.fillRect(23,26,50,28)
+ d.fillStyle='#222';d.fillRect(16,16,1,1)
+ const pic=traceDrawing(d,96,40)
+ return [blank,pic.w,pic.h,atob(pic.pixels).charCodeAt(520)>1]
+}),[null,50,28,true])
 const src=await p.evaluate(()=>{
  const c=document.createElement('canvas'),d=c.getContext('2d')
  c.width=500;c.height=320;d.fillStyle='#faf7ee';d.fillRect(0,0,500,320)
@@ -16,6 +28,12 @@ const src=await p.evaluate(()=>{
  return c.toDataURL().split(',')[1]
 })
 await p.setInputFiles('#album22',{name:'truck.png',mimeType:'image/png',buffer:Buffer.from(src,'base64')})
+await p.waitForSelector('#place22:enabled')
+const box=await p.locator('#sample22').boundingBox()
+await p.mouse.move(box.x+2,box.y+20);await p.mouse.down()
+await p.mouse.move(box.x+box.width*.56,box.y+box.height*.8);await p.mouse.up()
+await p.getByText('重置框选').click()
+await p.fill('#depth22','32')
 await p.selectOption('#mat22',{index:3});await p.selectOption('#move22',{index:1})
 await p.fill('#name22','小红车');await p.waitForTimeout(430)
 require('fs').mkdirSync('work',{recursive:true})
