@@ -47,6 +47,8 @@ function prepareLife(){
 function runLife(g,v,i,t,route){
  const state=g.userData.life
  if(!state||v.locked||v.group)return false
+ if(v.role==='动物'&&window.playerPosition&&playerPosition.y<150){if(g.position.distanceTo(playerPosition)>3)g.position.lerp(playerPosition,.02);g.position.y=altitude(v)+.105;return true}
+ if(v.role==='机器人'&&!v.program?.length){g.rotation.y=t;return true}
  const dt=Math.min(.15,t-state.prev);state.prev=t
  if(['自动门','齿轮'].includes(v.type)){
  const nearby=state.switches.filter(o=>o.position.distanceTo(g.position)<8)

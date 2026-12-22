@@ -99,7 +99,7 @@ eye.position.set(start[0],height,start[1]);setFlight(false)
  for(let i=0;i<city.length;i++){
  const v=city[i]
  if(altitude(v)>height)continue
- const solid=houses.includes(v.type)||v.type===paperID||typeof v.type==='number'
+ const solid=houses.includes(v.type)||v.type===paperID||typeof v.type==='number'&&(!v.role||v.role==='房屋')
  if(solid){const bounds=new T.Box3().setFromObject(units[i]);units[i].userData.entry=bounds;obstacles.push(bounds)}
  ctx.fillStyle=solid?'#f6a76f':v.type==='水'?'#44a5ec':roadKind(v.type)?'#fef8dc':'#549967'
  const w=Math.max(3,ratio*(solid?4:tiles.includes(v.type)?4:1))
@@ -356,7 +356,7 @@ function walkExtras(){
  function promptNearby(){
  target=-1;let best=4.5
  city.forEach((v,i)=>{
- if(!canDrive(i)&&!['开关','菜园','人','小狗','长椅','路灯','红绿灯',...houses,paperID].includes(v.type))return
+ if(v.role!=='房屋'&&!canDrive(i)&&!['开关','菜园','人','小狗','长椅','路灯','红绿灯',...houses,paperID].includes(v.type))return
  const p=units[i].position,d=units[i].userData.entry?.distanceToPoint(eye.position)??Math.hypot(p.x-eye.position.x,p.z-eye.position.z,p.y+1-eye.position.y)
  if(d<best){best=d;target=i}
  })
