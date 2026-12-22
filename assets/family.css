@@ -36,3 +36,7 @@
 #family .rack button{min-width:8vw;height:13vh;font-size:6vh;padding:0 .4em}
 .rack button:disabled{opacity:.32}
 
+#family .fGrid button{width:18%;height:27vh}
+.fGrid{gap:2.5vh 1.5vw}
+#family .fGrid small{font-size:clamp(11px,1.45vw,16px)}
+@media(max-width:640px){#family .fGrid button{width:30%}}
