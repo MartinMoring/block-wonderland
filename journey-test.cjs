@@ -66,6 +66,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {season77(3);check(floorMesh.material.color.getHex()===0xe1effd);season77(1)}
  {check(typeof adventure.leaveHome==='function')}
  {const g=model({type:'树',x:0,z:0,q:0,sign:'小树'});check(g.children.at(-1).userData.ownMap);dropGroup(g)}
+ {restore80();check($('lanPanel').querySelector('article'));dismiss()}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

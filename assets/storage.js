@@ -112,3 +112,29 @@ async function export51(){
  }
  }catch{alert('无法导出，请检查存储空间')}
 }
+
+let last80=0
+function history80(){
+ if(!db||saveError||visiting)return
+ const old=readRecord(cityKey)
+ if(!old||old==='[]'||old===JSON.stringify(city))return
+ const before=JSON.parse(old)
+ if(Date.now()-last80<30000&&before.length<=city.length)return
+ const key='history.'+cityKey,records=JSON.parse(readRecord(key)||'[]')
+ records.unshift([Date.now(),old])
+ last80=Date.now()
+ writeRecord(key,JSON.stringify(records.slice(0,Math.max(1,Math.min(10,Math.floor(5000000/old.length))))))
+}
+function restore80(){
+ const pane=roomPanel('建造历史')
+ explain(pane,'保留近期版本，恢复到新世界，不覆盖当前世界。')
+ const list=document.createElement('article');pane.append(list)
+ for(const [time,data] of JSON.parse(readRecord('history.'+cityKey)||'[]')){
+ button(list,new Date(time).toLocaleString()+' · '+JSON.parse(data).length+' 件',async()=>{
+ const entry={...activeWorld,id:'history'+Date.now(),name:activeWorld.name+' · 历史'}
+ writeRecord('world.'+entry.id,data);await pending
+ if(!saveError&&indexWrite([...catalog,entry])){sessionStorage.worldId=entry.id;location.reload()}
+ })
+ }
+ button(pane,'关闭',dismiss)
+}
