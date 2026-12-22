@@ -31,3 +31,10 @@ function experiment(i){
  }))
  button(p,'返回',lab68)
 }
+
+const svg69=inner=>'<svg viewBox="0 0 320 105">'+inner+'</svg>'
+labs.push(
+ ['重力','高度（米）','重力加速度','同一地点，忽略空气阻力，从更高处落下需要？',['更久','更短'],0,(a,b)=>[a,b,'自由落体时间约 '+Math.sqrt(2*a/b).toFixed(2)+' 秒。增加重力加速度会缩短时间。',0,svg69('<path d="M10 100H310" stroke="green"/><circle cx="160" r="8" fill="coral"><animate attributeName="cy" values="'+Array.from({length:21},(_,i)=>92-a*8*(1-i*i/400)).join(';')+'" dur="'+Math.sqrt(2*a/b)+'s" repeatCount="indefinite"/></circle>')]],
+ ['杠杆','左力臂','右力臂','两端一样重，哪边下沉？',['短臂','长臂'],1,(a,b)=>[a,b,a===b?'两边平衡。':'力相同，力臂越长力矩越大。',0,svg69('<path fill="#588" d="M160 55l-18 42h36z"/><g transform="rotate('+Math.sign(b-a)*15+' 160 55)"><path stroke="#966" stroke-width="6" d="M'+(160-a*13)+' 55H'+(160+b*13)+'"/>'+[-a,b].map(n=>'<circle cx="'+(160+n*13)+'" cy="43" r="10" fill="#ed8d61"/>').join('')+'</g>')]],
+ ['齿轮','左轮齿数','右轮齿数','两个外齿轮啮合，转向如何？',['相反','相同'],0,(a,b)=>[a*4,b*4,'左轮转一圈，右轮反向转 '+(a/b).toFixed(2)+' 圈。',0,svg69([a,b].map((n,i)=>'<g transform="translate('+(160+(i?1:-1)*n*4)+' 52)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="'+(i?-360:360)+'" dur="'+n*.4+'s" repeatCount="indefinite"/><circle r="'+n*4+'" stroke="#287875" stroke-width="6" stroke-dasharray="3.14 3.14" fill="#bbe4de"/><path d="M0 0h'+n*4+'" stroke="#c64" stroke-width="3"/></g></g>').join(''))]]
+)
