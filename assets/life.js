@@ -24,7 +24,8 @@ function prepareLife(){
  const stops=city.filter(v=>['车站','站牌','学校'].includes(v.type))
  const signals=city.filter(v=>['红绿灯','十字路口','灯控斑马线'].includes(v.type))
  const places={home:find('小房子','楼房'),school:find('学校'),shop:find('商场'),park:find('喷泉','花坛')}
- const people=[]
+ const people=[],plants=city.filter(v=>v.type==='发电站'),waterworks=city.filter(v=>v.type==='水厂')
+ const nearby=(arr,v)=>arr.some(p=>Math.hypot(p.x-v.x,p.z-v.z)<=16)
  const agents=[],switches=units.filter((g,i)=>city[i].type==='开关')
  for(const [source,actor] of [['学校','人'],['小房子','人'],['商场','人'],['医院','救护车'],['消防站',fireID]]){
  const b=find(source)
@@ -38,7 +39,7 @@ function prepareLife(){
  const g=units[i],code=v.rule?.[1]||defaults23[v.type]||0
  const path=({5:[find('消防站')||v,home],6:[hospital,home],7:[find('站牌'),school],8:[home,school,find('商场')],9:runway.length>1?[runway[0],runway.at(-1)]:[v,{x:Math.min(edge,v.x+14),z:Math.max(-edge,v.z-9)}],10:[...waters]})[code]?.filter(Boolean)
  if(code===10&&path.length>2)path.push(...path.slice(1,-1).reverse())
- const state=g.userData.life={places,switches,path,code,time:0,prev:0,stop:null,signals,stops}
+ const state=g.userData.life={powered:!plants.length||nearby(plants,v),water:v.type==='菜园'&&nearby(waterworks,v)?performance.now():null,places,switches,path,code,time:0,prev:0,stop:null,signals,stops}
  if(code===5||code===6||code===7){
  const extra=new T.Group();s.add(extra);agents.push(extra);state.extra=extra
  if(code===5){
@@ -85,7 +86,7 @@ function runLife(g,v,i,t,route){
  const night=(8+t/30)%24>=18||(8+t/30)%24<6
  if(extra)extra.visible=false
  if(v.type==='树'||v.type==='松树'){g.rotation.z=.045*Math.sin(t*2+v.x);g.scale.setScalar((v.scale||1)*(.75+.25*Math.min(1,t/45)))}
- if(houses.includes(v.type))for(const p of g.children)if(p.userData.behavior==='窗')p.material.emissive.setHex(night?0xffbb53:0)
+ if(houses.includes(v.type))for(const p of g.children)if(p.userData.behavior==='窗')p.material.emissive.setHex(night&&state.powered?0xffbb53:0)
  const condition=v.rule?.[0]
  if(condition===1&&night||condition===2&&!night||condition===3&&performance.now()>alarmUntil)return true
  if(v.program?.length){
