@@ -40,3 +40,8 @@
 .fGrid{gap:2.5vh 1.5vw}
 #family .fGrid small{font-size:clamp(11px,1.45vw,16px)}
 @media(max-width:640px){#family .fGrid button{width:30%}}
+.fTools{display:flex;gap:1vw}
+.fGrid button{position:relative}
+.fGrid i{position:absolute;right:8px;top:4px;color:#ab6408;font-style:normal}
+.fEnd button{margin:8px}
+@media(max-width:640px){#family .fTop button{padding:0 .6em}.fTop strong{font-size:15px}}

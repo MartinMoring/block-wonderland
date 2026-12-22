@@ -2,8 +2,31 @@ const family=(()=>{
  const root=document.createElement('div')
  root.id='family';root.hidden=true;document.body.append(root)
  const activities=[]
- const pick=a=>a[Math.floor(Math.random()*a.length)]
- let duo=false,step=0,task,round=[],done=false
+ const progress=JSON.parse(localStorage.acornTasks||'{"stars":{},"last":{},"level":0}')
+ function save(){localStorage.acornTasks=JSON.stringify(progress)}
+ function pick(a){
+ const key=JSON.stringify(a),index=Math.floor(Math.random()*a.length)
+ if(key.length<80||key.length>9000||a.length<2)return a[index]
+ const id=key.slice(0,36)+key.length
+ const n=progress.last[id]===index?(index+1)%a.length:index
+ progress.last[id]=n
+ return a[n]
+ }
+ function album(){
+ const top=shell('我的星星册',home)
+ const main=element(root,'div','','fMain')
+ const finished=activities.filter(a=>progress.stars[a.id]).length
+ element(main,'h2','已点亮 '+finished+' / '+activities.length+' 枚徽章')
+ const grid=element(main,'div','','fGrid')
+ for(const a of activities){
+ const n=progress.stars[a.id]||0,card=button(grid,'',()=>start(a))
+ card.style.background=n?a.color:'#f7f6ed'
+ element(card,'span',n?a.icon:'☆')
+ element(card,'b',a.title)
+ element(card,'small',n?'⭐ × '+n:'点我试试')
+ }
+ }
+ let duo=!!progress.duo,step=0,task,round=[],done=false
  function element(parent,tag,text='',cls=''){
  const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e
  }
@@ -17,13 +40,17 @@ const family=(()=>{
  }
  function home(){
  const top=shell('橡果小镇',close)
- button(top,duo?'亲子接力':'自己玩',()=>{duo=!duo;home()},'fDuo')
+ const tools=element(top,'div','','fTools')
+ button(tools,progress.level?'挑战版':'轻松版',()=>{progress.level=1-progress.level;save();home()},'fLevel')
+ button(tools,duo?'亲子接力':'自己玩',()=>{duo=!duo;progress.duo=duo;save();home()},'fDuo')
+ button(tools,'⭐ '+Object.values(progress.stars).reduce((a,b)=>a+b,0),album,'fStars')
  const main=element(root,'div','','fMain')
  element(main,'h2',duo?'大人和孩子轮流来，一起解决小难题':'今天，想去哪里帮忙？')
  const grid=element(main,'div','','fGrid')
  for(const a of activities){
  const card=button(grid,'',()=>start(a),'f'+a.id)
  card.style.background=a.color
+ if(progress.stars[a.id])element(card,'i','★')
  element(card,'span',a.icon)
  element(card,'b',a.title);element(card,'small',a.detail)
  }
@@ -61,11 +88,14 @@ const family=(()=>{
  }
  }
  function finish(){
+ progress.stars[task.id]=(progress.stars[task.id]||0)+1
+ save()
  const top=shell('完成任务',home)
  const main=element(root,'div','','fEnd')
  element(main,'span','⭐')
- element(main,'h2',task.title+' · 成功！')
+ element(main,'h2',task.title+' · 第 '+progress.stars[task.id]+' 颗星！')
  element(main,'p',task.praise)
+ button(main,'看徽章',album,'fMedals')
  button(main,'换个任务',home,'fAgain').className='fPrimary'
  }
  function quiz(title,options,hint,why){return {title,options,answer:options[0],hint,why}}
@@ -121,12 +151,12 @@ const family=(()=>{
  }}
  }
  activities.push({id:'Send',icon:'📦',title:'快乐送货',detail:'数一数 · 走迷宫',color:'#f6e5b6',praise:'学校收到文具了。你能讲讲刚才怎样绕过树的吗？',create:()=>{
- const a=pick([2,3,4]),b=pick([1,2,3]),n=a+b
+ const a=pick(progress.level?[7,8,9,11]:[2,3,4]),b=pick(progress.level?[4,6,7]:[1,2,3]),n=a+b
  return [quiz('有 '+a+' 盒彩笔，又装了 '+b+' 盒，现在有几盒？',[n+' 盒',n+1+' 盒',n-1+' 盒'],'从 '+a+' 开始再往后数 '+b+' 个数。',a+' + '+b+' = '+n),route('🚚','🏫'),quiz('小雨忘了带笔，怎么帮她？',['借她一支','藏起铅笔','拿走作业'],'想一想她现在需要什么。','送到文具也分享文具，你真细心。')]
  }})
 
  function parkingBay(){
- const n=pick([2,4,6,8,10,12])
+ const n=pick(progress.level?[12,14,16,18,20]:[2,4,6,8,10])
  return quiz('车牌上的数比 '+(n-1)+' 多 1，停哪一位？',[n+' 号',n+1+' 号',n-1+' 号'],'找紧挨着 '+(n-1)+' 的下一个数。',(n-1)+' + 1 = '+n)
  }
  activities.push({id:'Park',icon:'🚗',title:'停车达人',detail:'看车牌 · 找车位',color:'#d6ead8',praise:'你会读线索，也会规划路线了。',create:()=>[
@@ -188,6 +218,12 @@ const family=(()=>{
  }}
  }
  function options(pool,answer){
+ if(progress.level&&pool.length>4){
+ const rest=[...pool];rest.splice(rest.indexOf(answer),1)
+ const result=[answer]
+ while(result.length<4)result.push(...rest.splice(Math.floor(Math.random()*rest.length),1))
+ return result
+ }
  const rest=pool.filter(c=>c!==answer),a=pick(rest)
  return [answer,a,pick(rest.filter(c=>c!==a))]
  }
@@ -220,7 +256,7 @@ const family=(()=>{
  }}
  }
  activities.push({id:'Word',icon:'🔤',title:'单词快递',detail:'看图 · 拼单词',color:'#f9e4bd',praise:'单词包裹送达！和家人轮流读一遍。',create:()=>{
- const [icon,cn,en]=pick(words.filter(w=>w[2].length<=4))
+ const [icon,cn,en]=pick(words.filter(w=>progress.level?w[2].length>=4:w[2].length<=4))
  return [quiz(icon+' 选出对应的英文单词',options(words.map(w=>w[2]),en),'首字母是 '+en[0]+'，完整单词是 '+en+'。',icon+' '+cn+' 的英文是 '+en.toLowerCase()+'。'),
  arrange(icon+' 按顺序拼出 '+en,en,'顺序是 '+[...en].join(' · '),'拼好了！'+en+' 和 '+en.toLowerCase()+' 是同一个词。'),
  quiz('哪个图表示 '+en.toLowerCase()+'？',options(words.map(w=>w[0]),icon),'回想刚才包裹上的图案。',icon+' '+en.toLowerCase()+'，你记住了！')]
