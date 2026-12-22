@@ -54,3 +54,7 @@
 #family .solved button{pointer-events:none}
 #family .fGrid button{min-height:82px}
 @media(max-width:640px) and (orientation:landscape){#family .fGrid button{width:18%;font-size:13px}#family .fGrid small{font-size:10px}}
+
+#picker article:not(#plans) button{height:auto;padding:8px;vertical-align:top}
+#picker article:not(#plans) img{width:22vw;height:18vh;display:block;border-radius:12px;object-fit:cover}
+#picker article{max-height:47vh}

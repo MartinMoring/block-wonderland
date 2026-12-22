@@ -25,19 +25,24 @@ function picker(){
  function render(){
  pane.replaceChildren()
  if(catalog.length){
- const title=document.createElement('h1');title.textContent='选择世界';pane.append(title)
- button(pane,'设置',()=>settingsPanel(),'settingsBtn');const list=document.createElement('article');pane.append(list)
+ const title=document.createElement('h1');title.textContent='我的世界';pane.append(title)
+ button(pane,'设置',()=>settingsPanel(),'settingsBtn');const recent=catalog.find(w=>w.id===localStorage.lastWorld)||catalog[0]
+ button(pane,'▶ 继续游戏',()=>open(recent),'continue34').className='on'
+ for(let [title,key] of [['冒险任务','games'],['亲子乐园','family'],['创意工坊','art']])button(pane,title,()=>{sessionStorage.entry34=key;open(recent)})
+ const list=document.createElement('article');pane.append(list)
  for(const entry of catalog){
  const card=button(list,'',()=>open(entry))
  const name=document.createElement('b');name.textContent=entry.name
  const count=JSON.parse(readRecord('world.'+entry.id)||'[]').length
+ const src=readRecord('cover.'+entry.id)||(entry.template!=null?'plan'+entry.template+'.jpg':'')
+ if(src){let img=new Image();img.src=src;card.append(img)}
  card.append(name,document.createElement('br'),count+' 个模型')
  }}
  button(pane,'＋ 新建世界',create,'createWorld')
  if(catalog.length&&lanCapable)button(pane,'加入共建',()=>joinDialog(),'joinRoom')
  if(catalog.length)button(pane,'世界模板',()=>templates(pane,render,open),'templates')
  }
- function open(entry){sessionStorage.worldId=entry.id;navigateTo('#town')}
+ function open(entry){localStorage.lastWorld=entry.id;sessionStorage.worldId=entry.id;navigateTo('#town')}
  function create(){
  pane.innerHTML='<h2>新建世界</h2><input id="worldName" maxlength="14" autocomplete="off" placeholder="给世界起个名字"><br><select id="worldSize"><option>64</option><option selected>128</option><option>256</option></select> 格宽<p></p>'
  let n=catalog.length+1;while(catalog.some(w=>w.name==='世界 '+n))n++

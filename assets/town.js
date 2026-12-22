@@ -185,7 +185,8 @@ function initTown(){library=[paperItem,fireItem,...library]
  button(bar,'↶ 撤销',()=>{if(past.length){city=JSON.parse(past.pop());refresh()}},'revert')
  button(bar,'转向',()=>{if(selected<0)return say('先点一个模型');remember();let v=city[selected];v.q=(v.q+1)%4;locate(units[selected],v);mark(selected);commit()},'spin')
  button(bar,'移除',()=>{if(selected<0)return say('先点一个模型');remember();city.splice(selected,1);refresh()},'removeBtn')
- const worlds=button(bar,'切换世界 ▾',()=>{if(storeList(cityKey,city))navigateTo('')},'realmBtn')
+ const worlds=button(bar,'切换世界 ▾',()=>{if(!visiting)captureWorld()
+ if(storeList(cityKey,city))navigateTo('')},'realmBtn')
  bar.insertBefore(worlds,$('revert'))
  const heightBox=document.createElement('div');heightBox.id='heightBox';heightBox.hidden=true
   document.body.append(heightBox);button(heightBox,'改色',styleDialog,'styleBtn')

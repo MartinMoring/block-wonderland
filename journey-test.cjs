@@ -1,0 +1,20 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+ const p=await b.newPage({viewport:{width:900,height:460}}),errors=[]
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
+ p.setDefaultTimeout(3800)
+ const click=id=>p.click('#'+id)
+ await p.goto(require('url').pathToFileURL(process.cwd()+'/assets/index.html').href)
+ await click('createWorld');await click('confirmWorld');await p.waitForSelector('#familyBtn')
+ await p.evaluate(async()=>{
+ const check=x=>{if(!x)throw Error('check failed')}
+ // checks
+ })
+ await click('realmBtn');await p.waitForSelector('#continue34')
+ assert.ok(await p.locator('#picker article img').count())
+ await click('continue34');await p.waitForSelector('#familyBtn')
+ assert.deepEqual(errors,[]);console.log('PASS',process.argv[2])
+ }finally{await b.close()}
+})()
