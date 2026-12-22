@@ -144,16 +144,20 @@ function restore80(){
 function validate81(data){
  function valid(ok){if(!ok)throw Error('无效的世界文件')}
  valid((!data.version||data.version===1)&&Array.isArray(data.entries)&&data.entries.length>0&&data.entries.length<=500&&Array.isArray(data.values))
+ valid(data.values.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(v=>typeof v==='string')))
  const records=new Map(data.values)
+ valid(records.size===data.values.length&&new Set(data.entries.map(e=>e.id)).size===data.entries.length)
  const read=k=>JSON.parse(records.get(k)||'[]')
  const ids=new Set([0,1,2,3,4])
  for(const d of read('brickDesigns')){
- valid(Number.isInteger(d.id)&&d.id>=7&&d.cells.length>0&&d.cells.length<=512&&d.height>0&&d.height<=32&&d.cells.every(p=>Array.isArray(p)&&p.length>=2&&p.every(n=>Number.isInteger(n)&&Math.abs(n)<=32)))
+ valid(!ids.has(d.id)&&Number.isInteger(d.id)&&d.id>=7&&d.cells.length>0&&d.cells.length<=512&&d.height>0&&d.height<=32&&d.cells.every(p=>Array.isArray(p)&&p.length>=2&&p.every(n=>Number.isInteger(n)&&Math.abs(n)<=32)))
  ids.add(d.id)
  }
  const types=new Set([...tiles,...houses,...fixtures,...traffic,fireID,paperID,'红绿灯','船','树','人','车','飞机','云','彩虹','太阳','宇宙车','星星奖杯','彩虹奖牌','金色橡果',...[...ids].map(n=>'brick:'+n)])
+ const validBlocks=rows=>Array.isArray(rows)&&rows.length<=10000&&rows.every(row=>Array.isArray(row)&&row.length>=6&&ids.has(row[0])&&row.slice(1,5).every(Number.isFinite))
+ if(records.has('acorn'))valid(validBlocks(read('acorn')[0]))
  for(const m of read('models')){
- valid(Number.isSafeInteger(m.id)&&Array.isArray(m.blocks)&&m.blocks.length<=10000&&m.blocks.every(row=>Array.isArray(row)&&ids.has(row[0])&&row.slice(1,5).every(Number.isFinite)))
+ valid(!types.has(m.id)&&Number.isSafeInteger(m.id)&&validBlocks(m.blocks))
  if(m.drawing){const {w,h,pixels}=m.drawing;valid(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=96&&h<=96&&atob(pixels).length===w*h)}
  types.add(m.id)
  }
