@@ -24,7 +24,16 @@ function prepareLife(){
  const stops=city.filter(v=>['车站','站牌','学校'].includes(v.type))
  const signals=city.filter(v=>['红绿灯','十字路口','灯控斑马线'].includes(v.type))
  const places={home:find('小房子','楼房'),school:find('学校'),shop:find('商场'),park:find('喷泉','花坛')}
+ const people=[]
  const agents=[],switches=units.filter((g,i)=>city[i].type==='开关')
+ for(const [source,actor] of [['学校','人'],['小房子','人'],['商场','人'],['医院','救护车'],['消防站',fireID]]){
+ const b=find(source)
+ if(!b||actor!=='人'&&find(actor))continue
+ const g=model({type:actor,x:b.x,z:b.z+3,q:0})
+ agents.push(g);s.add(g)
+ if(actor==='人')people.push([g,{...places,home:places.home||b}])
+ }
+ window.crowd62=t=>people.forEach(([g,p],i)=>resident61(g,p,t,i))
  city.forEach((v,i)=>{
  const g=units[i],code=v.rule?.[1]||defaults23[v.type]||0
  const path=({5:[find('消防站')||v,home],6:[hospital,home],7:[find('站牌'),school],8:[home,school,find('商场')],9:runway.length>1?[runway[0],runway.at(-1)]:[v,{x:Math.min(edge,v.x+14),z:Math.max(-edge,v.z-9)}],10:[...waters]})[code]?.filter(Boolean)
@@ -41,7 +50,7 @@ function prepareLife(){
  extra.visible=false
  }
  })
- return ()=>{agents.forEach(dropGroup);units.forEach(g=>{for(const p of g.children)if(p.userData.stem||p.userData.crop||p.userData.leaf){p.scale.setScalar(1);p.position.y=p.userData.stem?.75:p.userData.crop?1.25:1.58}for(const p of g.children)if(p.userData.slide)p.position.x=p.userData.slide*.94
+ return ()=>{window.crowd62=null;agents.forEach(dropGroup);units.forEach(g=>{for(const p of g.children)if(p.userData.stem||p.userData.crop||p.userData.leaf){p.scale.setScalar(1);p.position.y=p.userData.stem?.75:p.userData.crop?1.25:1.58}for(const p of g.children)if(p.userData.slide)p.position.x=p.userData.slide*.94
  if(g.userData.life?.on&&g.children[1])g.children[1].material.emissive.setHex(0)
  delete g.userData.life;g.rotation.z=0})}
 }

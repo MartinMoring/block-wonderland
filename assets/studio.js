@@ -207,7 +207,7 @@ $('spin').onclick=()=>edit(items=>{
  function animate(now){
  requestAnimationFrame(animate)
  if(!running||document.hidden)return
- let t=Math.max(0,now-clockStart)/1000;window.worldFrame?.(t)
+ let t=Math.max(0,now-clockStart)/1000;window.worldFrame?.(t);window.crowd62?.(t)
  units.forEach((g,i)=>{
  const v=city[i],type=v.type
  if(window.adventure?.controlled(i))return
