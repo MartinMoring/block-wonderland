@@ -19,7 +19,7 @@ async function snapshot(){
  if(!db||saveError)throw Error('备份不可用')
  const entries=JSON.parse(localStorage.worldIndex||'[]')
  const keys=['models','brickDesigns','acorn',...entries.flatMap(w=>['world.'+w.id,'world.'+w.id+'.route'])]
- const data={entries,values:keys.map(k=>[k,readRecord(k)]).filter(p=>p[1]!=null)}
+ const data={version:1,entries,values:keys.map(k=>[k,readRecord(k)]).filter(p=>p[1]!=null)}
  const name='backup.'+Date.now(),json=JSON.stringify(data)
  await txWrite([[name,json]]);vault.set(name,json)
  return name
@@ -41,9 +41,10 @@ async function restoreCopy(key){
  if(blocks.length)copies.push({id:stamp+saved.length,name:'恢复的搭建',blocks:remap(blocks),material,img:paperItem.img})
  }
  const changes=[['models',JSON.stringify([...JSON.parse(readRecord('models')||'[]'),...copies])],['brickDesigns',JSON.stringify(newShapes)]]
+ const destinationMap=new Map(entries.map((e,i)=>[e.id,'copy'+stamp+'_'+i]))
  const worlds=entries.map((w,i)=>{
  const id='copy'+stamp+'_'+i,old='world.'+w.id
- const items=JSON.parse(records.get(old)||'[]').map(v=>({...v,type:String(v.type).startsWith('brick:')?'brick:'+(ids.get(Number(v.type.slice(6)))??v.type.slice(6)):links.get(v.type)??v.type}))
+ const items=JSON.parse(records.get(old)||'[]').map(v=>({...v,destination:destinationMap.get(v.destination),type:String(v.type).startsWith('brick:')?'brick:'+(ids.get(Number(v.type.slice(6)))??v.type.slice(6)):links.get(v.type)??v.type}))
  changes.push(['world.'+id,JSON.stringify(items)])
  if(records.has(old+'.route'))changes.push(['world.'+id+'.route',records.get(old+'.route')])
  return {...w,id,name:w.name+' · 恢复'}
@@ -56,6 +57,7 @@ function backups(){
  const pane=shade.firstChild
  for(const key of [...vault.keys()].filter(k=>k.startsWith('backup.')).sort().reverse())
  button(pane.querySelector('article'),'恢复 '+new Date(Number(key.slice(7))).toLocaleString(),()=>ask('恢复为新副本？',()=>restoreCopy(key).catch(()=>alert('恢复失败，原存档保留'))))
+ if(selecting)button(pane,'导入 JSON 副本',import81,'import81')
  button(pane,'导出世界存档',export51,'export51')
  if(selecting)button(pane,'世界保护',()=>{
  const list=roomPanel('世界保护 · 受保护的世界只能编辑副本')
@@ -137,4 +139,44 @@ function restore80(){
  })
  }
  button(pane,'关闭',dismiss)
+}
+
+function validate81(data){
+ function valid(ok){if(!ok)throw Error('无效的世界文件')}
+ valid((!data.version||data.version===1)&&Array.isArray(data.entries)&&data.entries.length>0&&data.entries.length<=500&&Array.isArray(data.values))
+ const records=new Map(data.values)
+ const read=k=>JSON.parse(records.get(k)||'[]')
+ const ids=new Set([0,1,2,3,4])
+ for(const d of read('brickDesigns')){
+ valid(Number.isInteger(d.id)&&d.id>=7&&d.cells.length>0&&d.cells.length<=512&&d.height>0&&d.height<=32&&d.cells.every(p=>Array.isArray(p)&&p.length>=2&&p.every(n=>Number.isInteger(n)&&Math.abs(n)<=32)))
+ ids.add(d.id)
+ }
+ const types=new Set([...tiles,...houses,...fixtures,...traffic,fireID,paperID,'红绿灯','船','树','人','车','飞机','云','彩虹','太阳','宇宙车','星星奖杯','彩虹奖牌','金色橡果',...[...ids].map(n=>'brick:'+n)])
+ for(const m of read('models')){
+ valid(Number.isSafeInteger(m.id)&&Array.isArray(m.blocks)&&m.blocks.length<=10000&&m.blocks.every(row=>Array.isArray(row)&&ids.has(row[0])&&row.slice(1,5).every(Number.isFinite)))
+ if(m.drawing){const {w,h,pixels}=m.drawing;valid(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=96&&h<=96&&atob(pixels).length===w*h)}
+ types.add(m.id)
+ }
+ for(const e of data.entries){
+ valid(typeof e.id==='string'&&typeof e.name==='string'&&[undefined,64,128,256].includes(e.size))
+ const rows=read('world.'+e.id)
+ valid(Array.isArray(rows)&&rows.length<50000&&rows.every(o=>types.has(o.type)&&[o.x,o.z,o.q,o.scale??1,o.h??0].every(Number.isFinite)&&(!o.rule||Array.isArray(o.rule))&&(!o.program||Array.isArray(o.program))))
+ const path=read('world.'+e.id+'.route')
+ valid(Array.isArray(path)&&path.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))
+ }
+ return data
+}
+function import81(){
+ const input=document.createElement('input');input.type='file';input.accept='application/json'
+ input.onchange=async()=>{
+ const file=input.files[0];if(!file)return
+ try{
+ if(file.size>16000000||!db)throw Error()
+ const data=validate81(JSON.parse(await file.text()))
+ if(!confirm('新增 '+data.entries.length+' 个世界副本？原世界保留。'))return
+ await snapshot();vault.set('import81',JSON.stringify(data))
+ try{await restoreCopy('import81')}finally{vault.delete('import81')}
+ }catch{alert('无法导入。请选择本游戏导出的有效 JSON 文件（上限 16 MB）。')}
+ }
+ input.click()
 }

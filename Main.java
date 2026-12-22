@@ -99,7 +99,7 @@ public class Main extends android.app.Activity {
          take=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
          take.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,shot);
          take.setClipData(ClipData.newRawUri("drawing",shot));take.addFlags(3);
-       }else take=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+       }else take=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(java.util.Arrays.asList(params.getAcceptTypes()).contains("application/json")?"application/json":"image/*");
        try{startActivityForResult(take,22);}
        catch(RuntimeException ex){pending=null;cb.onReceiveValue(null);finishPhoto();
          android.widget.Toast.makeText(Main.this,"无法打开，请尝试从相册选择",0).show();}

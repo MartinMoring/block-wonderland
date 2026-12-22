@@ -67,6 +67,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {check(typeof adventure.leaveHome==='function')}
  {const g=model({type:'树',x:0,z:0,q:0,sign:'小树'});check(g.children.at(-1).userData.ownMap);dropGroup(g)}
  {restore80();check($('lanPanel').querySelector('article'));dismiss()}
+ {check(validate81(JSON.parse(vault.get(await snapshot()))).entries.length);let rejected=false;try{validate81({})}catch{rejected=true}check(rejected)}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')
