@@ -117,6 +117,7 @@ $('spin').onclick=()=>edit(items=>{
  if(storeList('models',[...saved,item])){library.push(item);say('已保存到模型库 · 作品')}
  })
  option('rules23','行为',()=>behaviorEditor(edit))
+ if(!visiting&&library.find(a=>a.id===city[selected].type)?.blocks?.length)option('blue60','展开蓝图并补地基',()=>blue60(selected))
  if(typeof city[selected].type==='number')option('role58','作品功能',()=>{
  const pane=roomPanel('为选中的作品选择功能')
  for(const role of ['装饰','汽车','飞机','船','房屋','机器人','动物'])button(pane,role,()=>{dismiss();edit(rows=>rows.forEach(v=>{if(typeof v.type==='number')v.role=role}))})

@@ -46,6 +46,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {filter57(3);check(window.cut57===3);filter57(null)}
  {check(typeof runLife==='function')}
  {check(vehicle59({type:333,role:'飞机'})==='飞机')}
+ {check(typeof blue60==='function')}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

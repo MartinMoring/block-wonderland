@@ -170,3 +170,28 @@ function layer57(){
  button(pane,'恢复全部',()=>{filter57(null);dismiss()})
  button(pane,'关闭',dismiss)
 }
+
+function blue60(i){
+ const v=city[i],a=library.find(m=>m.id===v.type)
+ if(!a?.blocks.length||v.group||v.locked||reserved.has(v.uid))return say('请选未锁定的独立作品')
+ const rows=a.blocks.map(([n,x,z,q,h,c,style])=>({type:'brick:'+n,x,z,q,h,surface:a.material,...style}))
+ const box=new T.Box3()
+ rows.forEach(o=>{const g=model(o);box.expandByObject(g);dropGroup(g)})
+ const center=box.getCenter(new T.Vector3()),angle=v.q*Math.PI/2,f=v.scale||1
+ let base=altitude(v)
+ for(const o of rows){
+ const x=o.x-center.x,z=o.z-center.z
+ o.x=v.x+f*(x*Math.cos(angle)+z*Math.sin(angle));o.z=v.z+f*(z*Math.cos(angle)-x*Math.sin(angle))
+ o.q=(o.q+v.q)%4;o.scale=(o.scale||1)*f
+ o.h=Math.max(0,(o.h-box.min.y+.105)*f)
+ base=Math.max(base,elevation(o.x,o.z)-o.h)
+ }
+ if(rows.some(o=>Math.max(Math.abs(o.x),Math.abs(o.z))>edge||base+o.h>128))return say('请移到空旷位置')
+ const supports=[]
+ for(const o of rows){
+ o.h+=base
+ if(o.h>base+.02)continue
+ for(let y=base-1;y>=0&&y>=elevation(o.x,o.z);y--)supports.push({type:'brick:0',q:0,x:o.x,z:o.z,h:y})
+ }
+ remember();city.splice(i,1,...supports,...rows);refresh();chooseMany(rows.map(r=>city.indexOf(r)))
+}
