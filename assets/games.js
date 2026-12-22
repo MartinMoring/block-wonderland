@@ -13,6 +13,10 @@ function checkpoint(q,complete){
  const rotate=Math.floor(Math.random()*choices.length)
  for(const choice of choices.slice(rotate).concat(choices.slice(0,rotate)))button(panel,choice,()=>{
  if(choice!==right){explain(panel,title+' · '+hint);return}
+ if(verb==='修复灯光'){
+ const g=units[city.findIndex(v=>v.type===type)]
+ if(g){g.visible=true;g.userData.repaired=true}
+ }
  dismiss();chime(800);complete()
  })
  button(panel,'读题',()=>read36(title))
@@ -100,7 +104,7 @@ function startGame(id,remote=false){
  const pin=mesh(id===1?new T.ConeGeometry(.7,2,9):new T.OctahedronGeometry(.66),id===1?0xff5420:0xffc300,0,0,0,marker)
  pin.material.emissive.setHex(0x854000)
  const began=performance.now(),found=new Set()
- let waiting=false,stage=0,stopped=0,previous=null
+ let equipped=false,waiting=false,stage=0,stopped=0,previous=null
  const timer=setInterval(()=>{
  if(!running)return endGame()
  if(waiting||shade.children.length)return
@@ -132,6 +136,11 @@ function startGame(id,remote=false){
  const angle=Math.atan2(v.x-p.x,v.z-p.z)
  const direction=['南','东南','东','东北','北','西北','西','西南'][(Math.round(angle*4/Math.PI)+8)%8]
  ui.textContent=task+' '+(stage+1)+'/'+goals.length+' · '+direction+' '+Math.ceil(d)+'米'+(remote?'':' · 退出')
+ if(id===1&&stage===0&&d<=5&&!equipped){
+ waiting=true
+ checkpoint(['','消防装备','训练水管要接到 8 米，已有 3 米，还差几米？','5 米',['4 米','6 米'],'从 3 数到 8'],()=>{equipped=true;waiting=false})
+ return
+ }
  if(d>(id===3?2.8:id===4?2:5)||id===9||id===1&&!stage&&!adventure.spraying){stopped=0;return}
  if([2,6].includes(id)&&(!slow||++stopped<6)){if(!slow)stopped=0;ui.textContent='停稳一秒';return}
  if(spec){
@@ -147,3 +156,6 @@ function startGame(id,remote=false){
  },160)
  game={ui,timer,id,marker,remote}
 }
+
+quest('找回小狗',[['小狗','找到小狗','狗牌画着一棵树，去哪里找线索？','树下',['海里','天空'],'找绿色树叶'],['树','读留言','主人住在小房子。找哪个字？','房',['船','车'],'户字下面有方'],['小房子','送回家','门牌是 6 的下一位','7',['5','8'],'加一']])
+quest('路灯维修',[['路灯','检查灯罩','灯罩缺少一个有四个直角的零件','长方形',['三角形','圆形'],'像一本书的封面'],['路灯','修复灯光','按规律补灯：亮 暗 暗 亮 暗 ？','暗',['亮','闪烁'],'每三次一组']])

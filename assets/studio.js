@@ -193,7 +193,7 @@ $('spin').onclick=()=>edit(items=>{
  running=!running;if(running){routes=roadRoutes();cleanupLife=prepareLife()}else cleanupLife?.();window.railPaths=routes;mark(-1);clockStart=performance.now()
  document.body.classList.toggle('live',running)
  run.textContent=running?'■ 停止':'▶ 运行'
- if(!running)units.forEach((g,i)=>{delete g.userData.carried;locate(g,city[i]);moveParts(g,city[i].type,0,true);g.children.forEach(p=>{if(p.userData.savedLight){p.material.emissive.copy(p.userData.savedLight);delete p.userData.savedLight}})})
+ if(!running)units.forEach((g,i)=>{delete g.userData.repaired;delete g.userData.carried;locate(g,city[i]);moveParts(g,city[i].type,0,true);g.children.forEach(p=>{if(p.userData.savedLight){p.material.emissive.copy(p.userData.savedLight);delete p.userData.savedLight}})})
  })
  add('helpKid','？',guide)
  function animate(now){
@@ -281,6 +281,7 @@ function moveParts(g,type,t,reset=false){
  if(reset){p.position.x=start.x;p.position.y=start.y;p.rotation.z=start.z;p.rotation.y=start.ry;p.material.emissive.setHex(start.light);continue}
  if(code==='门')p.position.x=start.x*(1+1.65*(g.userData.openUntil>performance.now()?1:Math.max(0,Math.sin(t*1.2))))
  if(code==='窗')p.material.emissive.setRGB(.34,.2,.02).multiplyScalar(.5+.5*Math.sin(t*1.6+start.x))
+ if(code==='灯'&&g.userData.repaired){p.material.emissive.setHex(0xffdd77);continue}
  if(code==='灯')p.material.emissive.copy(p.material.color).multiplyScalar(.6+.6*Math.sin(t*(type==='灯塔'?2:9)+start.x*4))
  if(code==='叶片')p.rotation.z=start.z+t*1.3
  if(code==='旋翼')p.rotation.y=t*17

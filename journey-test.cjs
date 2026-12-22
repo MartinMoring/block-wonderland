@@ -14,6 +14,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {family.home();$('fFire').click();check($('read36'));$('fBack').click();$('fBack').click()}
  {check(knowledge37.length>=5)}
  {let n=0;checkpoint(quests.get(10).steps[0],()=>n++);[...$('lanPanel').querySelectorAll('button')].find(b=>b.textContent==='5').click();check(n===1)}
+ {check(quests.get(11).steps.length===3&&quests.get(12).steps.length===2)}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')
