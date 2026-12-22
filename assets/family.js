@@ -85,7 +85,7 @@ const family=(()=>{
  element(main,'small',duo?(task.id==='Secret'?(step%2?'孩子看图描述 · 大人猜':'大人看图描述 · 孩子猜'):step%2?'大人操作 · 孩子指挥':'孩子操作 · 大人读题'):'想一想，再动手')
  element(main,'h2',q.title)
  const area=element(main,'div','','fArea'),help=element(main,'div','','fHelp')
- const hint=button(help,'提示',()=>{round.helped=true;message.textContent=q.hint;read36(q.hint)},'fHint')
+ const hint=button(help,'提示',()=>{progress.hints??={};progress.hints[task.id]=(progress.hints[task.id]||0)+1;save();round.helped=true;message.textContent=q.hint;read36(q.hint)},'fHint')
  const message=element(help,'div',q.tip||'')
  function reply(ok,txt){
  if(done)return
@@ -374,7 +374,28 @@ const family=(()=>{
  const role=[1,11,12].includes(id)?'救援员':[2,3,6,15].includes(id)?'驾驶员':'探险家'
  progress.jobs??={};progress.jobs[role]=(progress.jobs[role]||0)+1;save()
  }
- return {home,reward}
+ function parents(){
+ const pane=roomPanel('家长中心')
+ const list=element(pane,'article','','report49')
+ const sorted=activities.filter(a=>progress.stars[a.id]).sort((a,b)=>progress.stars[b.id]-progress.stars[a.id])
+ explain(pane,sorted.length?'最近常玩的主题：'+sorted[0].title:'完成一次小镇任务，就能看到学习记录。')
+ for(const a of sorted)element(list,'p',a.title+' · '+a.detail+' · 完成 '+progress.stars[a.id]+' 轮 · 提示 '+(progress.hints?.[a.id]||0)+' 次')
+ element(pane,'small','记录仅用于交流，不代表能力评分。')
+ const rest=element(pane,'select')
+ for(const n of [0,10,20,30])rest.add(new Option(n?n+' 分钟后提醒休息':'关闭休息提醒',n))
+ rest.value=localStorage.rest49||'0';rest.onchange=()=>{localStorage.rest49=rest.value;elapsed=0}
+ button(pane,'返回',settingsPanel)
+ }
+ let elapsed=0
+ setInterval(()=>{
+ if(!document.hidden&&town&&+localStorage.rest49>0&&++elapsed>=+localStorage.rest49*60){
+ elapsed=0
+ const note=button(document.body,'休息一下吧 · 点我收起',()=>note.remove())
+ note.style.cssText='position:fixed;bottom:12%;left:30%;z-index:50'
+ setTimeout(()=>note.remove(),12000)
+ }
+ },1000)
+ return {home,reward,parents}
 })()
 if(town){
  const link=button(bar,'小镇任务',()=>{

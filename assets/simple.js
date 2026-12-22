@@ -1,6 +1,7 @@
 function settingsPanel(){
  shade.innerHTML='<section><h3>设置</h3></section>'
  const pane=shade.firstChild
+ if(!visiting&&!online)button(pane,'家长中心',family.parents,'parents49')
  if(!visiting&&!online)button(pane,'本机备份',backups,'backupBtn')
  button(pane,sound?'关闭音效':'开启音效',()=>{sound=!sound;localStorage.music=sound?'on':'off';settingsPanel()})
  button(pane,'操作帮助',guide)

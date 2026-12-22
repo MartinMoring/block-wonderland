@@ -24,6 +24,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {const g=model({type:'自动门',x:0,z:0,q:0});check(g.children.length===5);dropGroup(g)}
  {check(petSize47()>=1)}
  {check(quests.get(18).steps.every(([type])=>planWorld(7).some(v=>v.type===type)))}
+ {family.parents();check($('lanPanel').querySelector('select'));dismiss()}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')
