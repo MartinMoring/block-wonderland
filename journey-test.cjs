@@ -26,6 +26,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  {check(quests.get(18).steps.every(([type])=>planWorld(7).some(v=>v.type===type)))}
  {family.parents();check($('lanPanel').querySelector('select'));dismiss()}
  {family.parents();$('author50').click();$('lanPanel').querySelectorAll('input').forEach((b,i)=>b.value='题'+i);$('save50').click();dismiss();family.home();check($('fCustom'));$('fBack').click()}
+ {backups();check($('export51'));dismiss();const saved=JSON.parse(vault.get(await snapshot()));check(saved.entries.length===1)}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

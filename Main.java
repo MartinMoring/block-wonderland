@@ -18,6 +18,7 @@ public class Main extends android.app.Activity {
      }else{voice.shutdown();voice=null;android.widget.Toast.makeText(this,"请安装中文语音包",0).show();}
    }));
  }
+ private String exportData;
  private Room room;
  private ValueCallback<Uri[]> pending;
  private Uri shot;
@@ -49,6 +50,21 @@ public class Main extends android.app.Activity {
  }
  protected void onActivityResult(int req,int result,Intent data){
    super.onActivityResult(req,result,data);
+   if(req==51){
+     final String text=exportData;exportData=null;
+     if(result==RESULT_OK&&data!=null&&data.getData()!=null&&text!=null){
+       final Uri dest=data.getData();
+       new Thread(()->{
+         boolean ok=false;
+         try(OutputStream out=getContentResolver().openOutputStream(dest,"wt")){
+           out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));out.flush();ok=true;
+         }catch(Exception e){ok=false;}
+         final String note=ok?"已导出世界存档":"导出失败";
+         runOnUiThread(()->android.widget.Toast.makeText(Main.this,note,0).show());
+       }).start();
+     }
+     return;
+   }
    if(req!=22||pending==null)return;
    Uri uri=result==RESULT_OK?(shot!=null?shot:data==null?null:data.getData()):null;
    if(shot!=null)revokeUriPermission(shot,3);
@@ -90,6 +106,14 @@ public class Main extends android.app.Activity {
        return true;
      }
      public boolean onJsPrompt(WebView v,String url,String msg,String value,JsPromptResult result){
+       if("acorn.export".equals(msg)&&url.split("#")[0].equals("file:///android_asset/index.html")){
+         try{
+           exportData=value;
+           startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE,"Acorn-worlds.json"),51);
+           result.confirm("OK");
+         }catch(Exception e){exportData=null;result.confirm("ERROR");}
+         return true;
+       }
        if("acorn.read".equals(msg)){narrate(value);result.confirm("");return true;}
        if("acorn.photo.done".equals(msg)){finishPhoto();result.confirm("");return true;}
        if(!"acorn.room".equals(msg)||!url.split("#")[0].equals("file:///android_asset/index.html"))return false;

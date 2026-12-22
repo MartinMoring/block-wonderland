@@ -32,7 +32,7 @@ function picker(){
  const list=document.createElement('article');pane.append(list)
  for(const entry of catalog){
  const card=button(list,'',()=>open(entry))
- const name=document.createElement('b');name.textContent=entry.name
+ const name=document.createElement('b');name.textContent=(localStorage["protect."+entry.id]?"🔒 ":"")+entry.name
  const count=JSON.parse(readRecord('world.'+entry.id)||'[]').length
  const src=readRecord('cover.'+entry.id)||(entry.template!=null?'plan'+entry.template+'.jpg':'')
  if(src){let img=new Image();img.src=src;card.append(img)}
@@ -42,7 +42,18 @@ function picker(){
  if(catalog.length&&lanCapable)button(pane,'加入共建',()=>joinDialog(),'joinRoom')
  if(catalog.length)button(pane,'世界模板',()=>templates(pane,render,open),'templates')
  }
- function open(entry){localStorage.lastWorld=entry.id;sessionStorage.worldId=entry.id;navigateTo('#town')}
+ function open(entry){
+ if(localStorage['protect.'+entry.id]){
+ if(!confirm('原世界已保护。创建一个可以编辑的副本？')){delete sessionStorage.entry34;return}
+ const copy={...entry,id:'edit'+Date.now(),name:entry.name+' · 副本'}
+ for(const suffix of ['','.route']){
+ const data=readRecord('world.'+entry.id+suffix)
+ if(data!=null)writeRecord('world.'+copy.id+suffix,data)
+ }
+ if(!indexWrite([...catalog,copy]))return
+ entry=copy
+ }
+ localStorage.lastWorld=entry.id;sessionStorage.worldId=entry.id;navigateTo('#town')}
  function create(){
  pane.innerHTML='<h2>新建世界</h2><input id="worldName" maxlength="14" autocomplete="off" placeholder="给世界起个名字"><br><select id="worldSize"><option>64</option><option selected>128</option><option>256</option></select> 格宽<p></p>'
  let n=catalog.length+1;while(catalog.some(w=>w.name==='世界 '+n))n++

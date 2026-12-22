@@ -56,6 +56,18 @@ function backups(){
  const pane=shade.firstChild
  for(const key of [...vault.keys()].filter(k=>k.startsWith('backup.')).sort().reverse())
  button(pane.querySelector('article'),'恢复 '+new Date(Number(key.slice(7))).toLocaleString(),()=>ask('恢复为新副本？',()=>restoreCopy(key).catch(()=>alert('恢复失败，原存档保留'))))
+ button(pane,'导出世界存档',export51,'export51')
+ if(selecting)button(pane,'世界保护',()=>{
+ const list=roomPanel('世界保护 · 受保护的世界只能编辑副本')
+ for(const w of catalog){
+ const key='protect.'+w.id
+ button(list,(localStorage[key]?'解除保护 · ':'保护 · ')+w.name,()=>{
+ if(localStorage[key])delete localStorage[key];else localStorage[key]='1'
+ location.reload()
+ })
+ }
+ button(list,'取消',backups)
+ },'protect51')
  button(pane,'立即备份',async e=>{e.target.disabled=true;try{await snapshot();backups()}catch{alert('备份未完成');e.target.disabled=false}},'snapshot')
  button(pane,'返回',()=>shade.replaceChildren())
 }
@@ -88,3 +100,15 @@ async function boot(){
 }
 boot()
 
+
+async function export51(){
+ try{
+ const data=vault.get(await snapshot())
+ if(navigator.userAgent.includes('WonderLAN')){
+ if(prompt('acorn.export',data)!=='OK')throw Error()
+ }else{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}))
+ a.download='Acorn-worlds.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }
+ }catch{alert('无法导出，请检查存储空间')}
+}
