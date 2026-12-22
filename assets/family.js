@@ -18,6 +18,7 @@ const family=(()=>{
  function album(){
  const top=shell('我的星星册',home)
  const main=element(root,'div','','fMain')
+ button(top,'职业与兑换',careers,'jobs41')
  const finished=activities.filter(a=>progress.stars[a.id]).length
  element(main,'h2','已点亮 '+finished+' / '+activities.length+' 枚徽章')
  const grid=element(main,'div','','fGrid')
@@ -354,7 +355,26 @@ const family=(()=>{
  }}
  }
  activities.push({id:'Secret',icon:'🎁',title:'秘密线索',detail:'说特征 · 练记忆',color:'#f4d9cf',praise:'说说哪个提示最有用。再来一轮，换人描述！',create:()=>[memory(2),memory(progress.level?4:3),memory(progress.level?5:3)]})
- return {home}
+ function careers(){
+ const top=shell('职业与兑换',album)
+ const main=element(root,'div','','fMain')
+ const jobs=progress.jobs||{},owned=progress.owned||[]
+ const total=Object.values(progress.stars).reduce((a,b)=>a+b,0)+Object.values(jobs).reduce((a,b)=>a+b,0)
+ element(main,'h2','可用星星 '+(total-owned.length*2)+' · 每件 2 星')
+ for(const role of ['救援员','驾驶员','探险家'])element(main,'p',role+' · '+(jobs[role]||0)+' 次 · '+(1+Math.floor((jobs[role]||0)/3))+' 级')
+ for(const type of ['星星奖杯','彩虹奖牌','金色橡果']){
+ const has=owned.includes(type)
+ button(main,(has?'摆放 ':'兑换 ')+type,()=>{
+ if(!has){owned.push(type);progress.owned=owned;save()}
+ close();pickType(type)
+ }).disabled=!has&&total-owned.length*2<2
+ }
+ }
+ function reward(id){
+ const role=[1,11,12].includes(id)?'救援员':[2,3,6,15].includes(id)?'驾驶员':'探险家'
+ progress.jobs??={};progress.jobs[role]=(progress.jobs[role]||0)+1;save()
+ }
+ return {home,reward}
 })()
 if(town){
  const link=button(bar,'小镇任务',()=>{

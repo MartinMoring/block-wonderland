@@ -110,7 +110,7 @@ function startGame(id,remote=false){
  if(waiting||shade.children.length)return
  const p=window.playerPosition;if(!p)return
  const time=(performance.now()-began)/1000
- const finish=message=>{ui.textContent=message+' · '+time.toFixed(1)+'秒';clearInterval(timer);marker.visible=false;chime(880);gameResult=1}
+ const finish=message=>{if(!message.includes("率先"))family.reward(id);ui.textContent=message+' · '+time.toFixed(1)+'秒';clearInterval(timer);marker.visible=false;chime(880);gameResult=1}
  if(id===8){
  marker.visible=false
  if(time<12){ui.textContent=(visiting?'快藏起来 ':'倒数 ')+Math.ceil(12-time);return}

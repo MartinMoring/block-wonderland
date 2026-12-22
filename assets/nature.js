@@ -44,6 +44,13 @@ function landscapeModel(item,group,B,S){
  }
  return true
  }
+ if(['星星奖杯','彩虹奖牌','金色橡果'].includes(type)){
+ B(1.3,.3,1,0x7d5748,0,.15,0);B(.25,.85,.25,0xffbc45,0,.65,0)
+ if(type==='星星奖杯')for(let n=0;n<5;n++)B(.3,1.42,.32,0xffc341,0,1.42,0).rotation.z=n*Math.PI/5
+ if(type==='彩虹奖牌')[0xef9079,0xf1cc61,0x86c392,0x79bce0].forEach((c,i)=>S(.67-.13*i,c,0,1.35,.16*i))
+ if(type==='金色橡果'){S(.57,0xf6b941,0,1.12,0);B(1.22,.28,1.2,0x965a39,0,1.55,0);B(.16,.33,.16,0x664031,0,1.8,0)}
+ return true
+ }
  if(type==='赛道旗'){
  B(.14,3,.14,0xfdf5da,0,1.5,0)
  for(let i=0;i<4;i++)for(let j=0;j<3;j++)B(.4,.4,.08,(i+j)%2?0x223351:0xffffff,.22+i*.4,2.8-j*.4,0)
