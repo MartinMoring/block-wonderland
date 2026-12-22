@@ -175,13 +175,13 @@ function finish(e){
 if(a.i>=0){if(a.moved){remember();window.dragSet?.(a,true);const old=city[a.i];city[a.i]=a.v
  if(roadKind(a.v.type))updateRoads(new Set([old.x+','+old.z,a.v.x+','+a.v.z]))
  commit()}return}
- remember();city.push(a.v);units.push(a.g);useModel(a.v.type);if(roadKind(a.v.type))updateRoads(new Set([a.v.x+","+a.v.z]));mark(city.length-1);commit();choice=null;tip.style.display='none';tray.querySelectorAll('.on:not([id])').forEach(b=>b.classList.remove('on'))
+ remember();city.push(a.v);units.push(a.g);chime(420);useModel(a.v.type);if(roadKind(a.v.type))updateRoads(new Set([a.v.x+","+a.v.z]));mark(city.length-1);commit();choice=null;tip.style.display='none';tray.querySelectorAll('.on:not([id])').forEach(b=>b.classList.remove('on'))
 }
 function initTown(){library=[paperItem,fireItem,...library]
  window.outline=new T.Box3Helper(new T.Box3(),0xff7117);outline.visible=false;s.add(outline);s.add(land);document.body.className='town';bar.replaceChildren();tray.replaceChildren();side.replaceChildren(plus,minus,view,clearBtn)
  s.background=new T.Color(0xb5e7ff)
- floorMesh=mesh(new T.PlaneGeometry(span,span,span,span).rotateX(-Math.PI/2),0x98cf72,0,0,0)
- let grid=new T.GridHelper(span,span/2,0x8ac56b,0x8ac56b);grid.position.y=.005;s.add(grid);lines23=grid
+ floorMesh=mesh(new T.PlaneGeometry(span,span,span,span).rotateX(-Math.PI/2),0xadd49d,0,0,0)
+ let grid=new T.GridHelper(span,span/2,0x9ac58f,0x9ac58f);grid.position.y=.005;s.add(grid);lines23=grid
  button(bar,'↶ 撤销',()=>{if(past.length){city=JSON.parse(past.pop());refresh()}},'revert')
  button(bar,'转向',()=>{if(selected<0)return say('先点一个模型');remember();let v=city[selected];v.q=(v.q+1)%4;locate(units[selected],v);mark(selected);commit()},'spin')
  button(bar,'移除',()=>{if(selected<0)return say('先点一个模型');remember();city.splice(selected,1);refresh()},'removeBtn')

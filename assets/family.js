@@ -105,7 +105,7 @@ const family=(()=>{
  function finish(){
  progress.stars[task.id]=(progress.stars[task.id]||0)+1
  save()
- const top=shell('完成任务',home)
+ chime(620);setTimeout(()=>chime(820),150);const top=shell('完成任务',home)
  const main=element(root,'div','','fEnd')
  element(main,'span','⭐')
  element(main,'h2',task.title+' · 第 '+progress.stars[task.id]+' 颗星！')

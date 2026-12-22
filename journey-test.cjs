@@ -10,6 +10,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await click('createWorld');await click('confirmWorld');await p.waitForSelector('#familyBtn')
  await p.evaluate(async()=>{
  const check=x=>{if(!x)throw Error('check failed')}
+ {check(palette[0]==='#eebf8b')}
  // checks
  })
  await click('realmBtn');await p.waitForSelector('#continue34')

@@ -58,3 +58,11 @@
 #picker article:not(#plans) button{height:auto;padding:8px;vertical-align:top}
 #picker article:not(#plans) img{width:22vw;height:18vh;display:block;border-radius:12px;object-fit:cover}
 #picker article{max-height:47vh}
+
+body.choosing{background:linear-gradient(165deg,#d8eef3,#fff5e4 65%,#cee5bf);color:#354b5e}
+#picker button:not(.on),#shade section{background:#fff5e4;color:#354b5e}
+#picker #continue34{background:#216f65;color:white}
+#picker article button{box-shadow:0 5px 14px #43646d22}
+button{transition:transform .12s}
+@media(prefers-reduced-motion:no-preference){.fEnd span{display:inline-block;animation:star35 .55s ease-out}
+@keyframes star35{from{transform:scale(.3) rotate(-25deg)}65%{transform:scale(1.25)}to{transform:scale(1)}}}

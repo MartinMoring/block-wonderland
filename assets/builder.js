@@ -10,7 +10,7 @@ for(let i=0;i<(felt?30000:180);i++){g.beginPath();let y=Math.random()*256,x=Math
 if(felt){g.moveTo(x,y);g.lineTo(x+Math.random()*6-3,y+Math.random()*6-3)}
 else{g.moveTo(0,y);g.bezierCurveTo(90,y+11,130,y-13,256,y)}
 g.stroke()}return new T.CanvasTexture(a)}
-const wood=texture(false),felt=texture(true),palette=['#efb776','#e95a47','#ffbf26','#34b995','#469be7','#ae79d6'],dims=[[1,1,1],[3,1,1],[2,.5,2],[1,2,1],[2,1,1]],names=['实木','毛毡','金属','塑料']
+const wood=texture(false),felt=texture(true),palette=['#eebf8b','#ee9b80','#ffbf26','#34b995','#79b8dc','#b4a1df'],dims=[[1,1,1],[3,1,1],[2,.5,2],[1,2,1],[2,1,1]],names=['实木','毛毡','金属','塑料']
 designs.forEach(registerBrick)
 let data=[],out=0,m=0,k=0,c=1,rot=0,angle=.52,zoom=1,historyList=[],world,parts=[],land=new T.Group(),floor,limit,ghost,drag,timer
 try{[data,out,m]=JSON.parse(readRecord('acorn'))}catch(e){data=[[0,-1,0,0,0,1],[0,1,0,0,0,4],[1,0,0,0,1,2],[4,0,0,0,2,1]]}
