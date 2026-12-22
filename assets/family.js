@@ -74,6 +74,30 @@ const family=(()=>{
  quiz('两条路都畅通，哪条路更短？',['3 格','5 格','7 格'],'数一数，哪条路经过的格子最少？','3 比 5 和 7 都小。'),
  quiz('消防员需要两对手套。共几只？',['4 只','2 只','6 只'],'一对有两只，再加一对。','两对就是 2 + 2 = 4 只。')
  ]})
+
+ function pipes(){
+ return {title:'修好水管，让水流到花园',hint:'点一下弯管就能旋转。先接左边，再接右边。',why:'管道接通了，花园又有水啦！',draw(area,reply){
+ const angles=[pick([1,2,3]),pick([1,2,3])]
+ const row=element(area,'div','','pipeRow')
+ element(row,'span','🚰')
+ const flower=element(row,'span','🌱')
+ angles.forEach((n,i)=>{
+ const b=button(row,'',()=>{
+ if(done)return
+ angles[i]=(angles[i]+1)%4;render()
+ if(angles.every(n=>!n)){flower.textContent='🌷';reply(true)}
+ },'pipe'+i)
+ row.insertBefore(b,flower);b.setAttribute('aria-label',i?'右边弯管':'左边弯管')
+ b.innerHTML='<svg viewBox="0 0 100 100"><path d="'+(i?'M50 0V30Q50 50 70 50H100':'M0 50H30Q50 50 50 70V100')+'" fill="none" stroke-width="20" stroke-linecap="round"/></svg>'
+ function render(){b.firstChild.style.transform='rotate('+angles[i]*90+'deg)';b.firstChild.style.stroke=angles[i]?'#78888e':'#1688ba';b.classList.toggle('connectedPipe',!angles[i])}
+ render()
+ })
+ }}
+ }
+ activities.push({id:'Fix',icon:'🔧',title:'修理工坊',detail:'认形状 · 转水管',color:'#d4e8fa',praise:'你靠观察和旋转修好了喷水器。',create:()=>[
+ pick([quiz('缺了一颗六边形螺帽，选哪块？',['⬡','△','□'],'沿着边数，找出有六条边的。','六边形有六条边、六个角。'),quiz('要一块有三个角的零件。',['△','○','□'],'从顶端开始数角。','三角形有三个角。')]),
+ pipes(),quiz('齿轮依次转动，下一颗是什么颜色？ 🟠 🟢 🟠 🟢',['🟠 橙色','🟢 绿色','🔵 蓝色'],'每两颗重复一次。','橙、绿为一组，下一组从橙色开始。')
+ ]})
  return {home}
 })()
 if(town){

@@ -18,3 +18,8 @@
 .connected #familyBtn{display:none}
 .town nav #familyBtn{background:#ffe1a9;color:#624320}
 @media(max-width:700px){.town nav button{padding:0 .55em}}
+.pipeRow{display:flex;align-items:flex-start;gap:0;font-size:7vh;height:33vh}
+#family .pipeRow button{padding:0;width:16vh;height:16vh;overflow:hidden;background:white}
+.pipeRow button+button,.pipeRow span:last-child{margin-top:16vh}
+.pipeRow span{line-height:16vh}
+.pipeRow svg{display:block;width:100%}

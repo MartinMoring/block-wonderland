@@ -10,6 +10,12 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  for(let id of ['createWorld','confirmWorld','familyBtn','fDuo','fFire'])await click(id)
  const answer=async text=>{await p.getByRole('button',{name:text,exact:true}).click();await click('fNext')}
  await click('fHint');await answer('● 圆形');await answer('3 格');await answer('4 只');await click('fAgain')
+
+ await click('fFix')
+ const solve=async()=>{for(const b of await p.locator('.fAnswers button').all()){await b.click();if(await p.locator('#fNext').count())break}await click('fNext')}
+ await solve()
+ for(let i=0;i<2;i++)while(!(await p.locator('#pipe'+i).getAttribute('class'))?.includes('connectedPipe'))await click('pipe'+i)
+ await click('fNext');await solve();await click('fAgain')
  await click('fBack')
  assert.equal(await p.evaluate(()=>city.length),0)
  assert.deepEqual(errors,[]);console.log('family PASS',process.argv[2])
