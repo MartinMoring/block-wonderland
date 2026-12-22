@@ -181,3 +181,17 @@ quest('精准停车',[['停车位','开到停车位','车位序号 2、4、6，�
 quest('自然侦探',[['菜园','观察果实','植物从哪里吸收土壤中的水？','根',['花','果实'],'在土里寻找'],['花坛','观察传粉','谁会把花粉带到另一朵花？','蜜蜂',['小鱼','海豚'],'会飞的小动物'],['树','寻找树荫','树荫怎么形成？','树冠挡光',['风吹出来','树根冒烟'],'观察光线']])
 quest('恐龙考古',[['恐龙','发现脚印','三排脚印每排四个，共多少个？','12',['7','10'],'4 加 4 再加 4'],['帐篷','整理化石','研究古代生物可以看什么？','化石',['路灯','汽车'],'在岩石里保存的遗迹']])
 quest('机械探险',[['齿轮','观察转动','两颗直接咬合的外齿轮转向怎样？','相反',['相同','都不动'],'观察接触处的轮齿'],['自动门','寻找开关','想给附近设备发送开和关两种信号，用什么？','开关',['车轮','树木'],'可以用手按下']])
+
+function startCargo74(i){
+ if(game||!city.some(v=>v.type==='商场')||!city.some(v=>v.type==='学校'))return say('结束其他任务并准备商场和学校')
+ const ui=button(document.body,'等待乘客',endGame,'mission23')
+ let loaded=false
+ const timer=setInterval(()=>{
+ if(!running||adventure.vehicle!==i)return endGame()
+ if(![...adventure.members.values()].some(m=>m.seat===i)){ui.textContent='请伙伴上车 · 退出';return}
+ const target=city.find(v=>v.type===(loaded?'学校':'商场')),p=units[i].position,d=Math.hypot(target.x-p.x,target.z-p.z)
+ ui.textContent=(loaded?'送到学校':'去商场装货')+' · '+Math.ceil(d)+' 米'
+ if(d<5){if(!loaded){loaded=true;chime()}else{ui.textContent='合作送达！';clearInterval(timer);family.reward(2)}}
+ },250)
+ game={timer,ui,id:74}
+}

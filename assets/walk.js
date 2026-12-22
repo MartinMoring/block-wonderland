@@ -238,6 +238,11 @@ function walkExtras(){
  addAction('回家',spawn)
  }
  if(!inside){
+ if(online&&riding>=0){
+ addAction(coDrive?'自己控制速度':'乘客控制速度',()=>{coDrive=!coDrive;say(coDrive?'司机转向，乘客通过探索菜单控制速度':'恢复自己驾驶')})
+ addAction('合作搬运',()=>startCargo74(riding))
+ }
+ if(passenger>=0)for(const [label,value] of [['前进',1],['刹车',0],['倒车',-1]])addAction(label,()=>{throttle=value})
  addAction('果蔬背包',market64);addAction('游戏玩法',gameMenu)
  addAction('发出警报',()=>{alarmUntil=performance.now()+30000;chime(880);say('警报已发出')})
  }
@@ -332,6 +337,7 @@ function walkExtras(){
  resetMotion();clear();return
  }
  if(riding<0)return
+ coDrive=false
  let g=units[riding],plane=['飞机','直升机'].includes(vehicle59(city[riding]))
  const x=g.position.x+Math.cos(heading)*2.5,z=g.position.z-Math.sin(heading)*2.5
  parked.add(riding);riding=-1;spray.visible=false;waterUntil=0;hud.classList.remove('fire20');hud.classList.remove('driving');clear()
@@ -396,6 +402,10 @@ function walkExtras(){
  return explorerCamera(dt)
  }
  const g=units[riding],v=city[riding],plane=['飞机','直升机'].includes(vehicle59(v))
+ if(coDrive){
+ const mate=[...members.values()].find(m=>m.seat===riding)
+ if(mate)z=-mate.gas
+ }
  const dist=-z*dt*(fast?13:6)*(plane?1.5:1)
  if(v.type==='火车'){
  const n=trainRoute.chain.length-1,first=trainRoute.chain[0],end=trainRoute.chain[n]
@@ -462,6 +472,7 @@ function walkExtras(){
  s.remove(box);box.geometry.dispose();box.material.dispose();highlights.delete(uid)
  }
  }
+ let coDrive=false,throttle=0
  let passenger=-1,driver=-1,emotion=0,until=0
  const profile=()=>names[+localStorage.acornAvatar]?+localStorage.acornAvatar:who
  const label=(id,a)=>names[a]+' · '+(id?id+'号':'房主')
@@ -503,7 +514,7 @@ function walkExtras(){
  if(!running||!v||v.car<0||!units[v.car])return roomDialog()
  if(!active)enter()
  leaveHome();dismount();clear();resetMotion();setFlight(false)
- driver=id;passenger=v.car;yaw=v.pose[3];pitch=-.25
+ throttle=0;driver=id;passenger=v.car;yaw=v.pose[3];pitch=-.25
  use.hidden=false;use.textContent='下车';hud.classList.add('driving','passenger22');dismiss()
  },'ridePeer'+id)
  }
@@ -531,7 +542,7 @@ function walkExtras(){
  const pose=active?pack([p.x,p.y,p.z,yaw,riding,g?.position.x||0,g?.position.y||0,g?.position.z||0,g?.rotation.y||0,performance.now()<waved?1:0]):'-'
  const selection=running||visiting&&viewOnly?[]:currentSet().map(i=>city[i]?.uid).filter(Boolean).slice(0,120)
  const center=active?p:units[selected]?.position||focus
- const row=pose+'|'+pack([profile(),performance.now()<until?emotion:0,passenger,center.x,center.y,center.z,game?.id||0,gameResult,relay.round,relay.answer])+'|'+selection.join('.')
+ const row=pose+'|'+pack([profile(),performance.now()<until?emotion:0,passenger,center.x,center.y,center.z,game?.id||0,gameResult,relay.round,relay.answer,passenger>=0?throttle:0])+'|'+selection.join('.')
  const [live,slot,...others]=roomCall('pose '+row).split(' ')
  if(slot==null)return
  who=Number(slot)
@@ -545,9 +556,9 @@ function walkExtras(){
  if(id===who||!inks[id]||!values||values==='-')continue
  const [body,meta,claims='']=values.split('|')
  const fields=meta?.split(',').map(Number)
- if(![8,10].includes(fields?.length)||!fields.every(Number.isFinite))continue
+ if(![8,10,11].includes(fields?.length)||!fields.every(Number.isFinite))continue
  const [face,emoji,seat,x,y,z,mode,result]=fields,xyz=[x,y,z]
- const other={round:fields[8]||0,answer:fields[9]||0,game:mode,result,face:names[face]?face:id,emoji,seat,xyz,ids:claims.split('.').filter(Boolean),car:-1}
+ const other={gas:Math.sign(fields[10]||0),round:fields[8]||0,answer:fields[9]||0,game:mode,result,face:names[face]?face:id,emoji,seat,xyz,ids:claims.split('.').filter(Boolean),car:-1}
  members.set(id,other)
  if(!running){
  other.ids.forEach(uid=>reserved.add(uid))
