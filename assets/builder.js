@@ -25,7 +25,7 @@ let p=mesh(g,palette[col],x,y+h/2,z,s,m===0?wood:m===1?felt:null)
 p.rotation.y=q*Math.PI/2;let a=p.material;a.shininess=[12,2,75,45][m];a.specular.setHex([0x222222,0,0xffffff,0x666666][m]);if(m===2){a.color.lerp(new T.Color(0xb0bdca),.52);a.map=null}
 return p}
 let ray=new T.Raycaster()
-function loop(){requestAnimationFrame(loop);if(window.skipFrame?.()||window.previewFrame?.())return;r.render(s,cam)}
+function loop(){requestAnimationFrame(loop);if(window.skipFrame?.()||window.previewFrame?.())return;if(window.render82&&window.adventure)render82(cam);else r.render(s,cam)}
 loop()
 function isBrick(t){return typeof t==='string'&&/^brick:[0-9]+$/.test(t)}
 function brickIndex(t){return Number(t.slice(6))}

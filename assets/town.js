@@ -12,6 +12,7 @@ function shape52(key,make){
  return shape
 }
 const $=id=>document.getElementById(id),town=visiting||(!selecting&&location.hash==='#town')
+var chunks82
 let library=visiting?incoming.models:JSON.parse(readRecord('models')||'[]'),city=visiting?incoming.items:JSON.parse(readRecord(cityKey)||'[]'),past=[],units=[],selected=-1,choice=null,action=null,tilt=.78,focus=new T.Vector3(),mode='旋转'
 function button(parent,label,fn,id){
  let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(id)b.id=id;parent.append(b);return b
@@ -124,7 +125,7 @@ function model(item){
 }
 function locate(g,v){g.position.set(v.x,altitude(v)+(tiles.includes(v.type)?0:.105),v.z);g.rotation.set(0,v.q*Math.PI/2,0);g.scale.setScalar(v.scale||1)}
 function remember(){window.forgetRedo?.();past.push(JSON.stringify(city));if(past.length>30)past.shift()}
-function commit(){rebuildLand();window.lanCommit?.();if(!visiting){history80();storeList(cityKey,city)}}
+function commit(){chunks82=null;rebuildLand();window.lanCommit?.();if(!visiting){history80();storeList(cityKey,city)}}
 function dropGroup(g){while(g.children.length)dispose(g.children[0]);s.remove(g)}
 function refresh(){window.filter57?.(null);window.resetPick?.();units.forEach(dropGroup);units=city.map(model);units.forEach(g=>s.add(g));mark(-1);commit()}
 
@@ -235,4 +236,24 @@ function sign79(edit){
  for(const icon of ['🌻','⭐','🚀','🏠','🐿️','❤️'])button(pane,icon,()=>input.value=icon)
  button(pane,'应用',()=>{dismiss();edit(items=>items.forEach(v=>v.sign=input.value.trim()));refresh()})
  button(pane,'取消',dismiss)
+}
+
+function render82(camera){
+ if(units.length<250||action||!running){r.render(s,camera);return}
+ if(!chunks82){
+ chunks82=new Map()
+ city.forEach((v,i)=>{
+ if(v.rule||v.program||!(tiles.includes(v.type)||houses.includes(v.type)||['树','松树','围栏'].includes(v.type)))return
+ const id=Math.floor(v.x/16)+','+Math.floor(v.z/16)
+ if(!chunks82.has(id))chunks82.set(id,{bounds:new T.Box3(),nodes:[]})
+ const group=chunks82.get(id)
+ group.bounds.expandByObject(units[i]);group.nodes.push(units[i])
+ })
+ for(const g of chunks82.values())g.bounds.expandByScalar(3)
+ }
+ camera.updateMatrixWorld()
+ const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+ const hidden=[]
+ for(const g of chunks82.values())if(!frustum.intersectsBox(g.bounds))for(const o of g.nodes)if(o.visible){hidden.push(o);o.visible=false}
+ try{r.render(s,camera)}finally{for(const g of hidden)g.visible=true}
 }

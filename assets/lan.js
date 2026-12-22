@@ -74,7 +74,7 @@ function lanRender(list){
  const g=model(v);s.add(g);return g
  })
  for(let [,g] of old.values())dropGroup(g)
- city=list;units=next;rebuildLand();past.length=0;mark(city.findIndex(v=>v.uid===selectedId));awake()
+ chunks82=null;city=list;units=next;rebuildLand();past.length=0;mark(city.findIndex(v=>v.uid===selectedId));awake()
 }
 function publish(){
  tagItems(city)

@@ -136,7 +136,7 @@ eye.position.set(start[0],height,start[1]);setFlight(false)
  }
  eye.rotation.set(pitch,yaw,0,'YXZ')
  if(eye.aspect!==innerWidth/innerHeight){eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix()}
- window.playerPosition=eye.position;const camera=adventure.update(dt,x,z);followSky(camera);r.render(s,camera)
+ window.playerPosition=eye.position;const camera=adventure.update(dt,x,z);followSky(camera);render82(camera)
  map.drawImage(base,0,0);map.save();map.translate(110+pos.x*206/span,110+pos.z*206/span);map.rotate(-yaw)
  map.fillStyle='#d13224';map.strokeStyle='white';map.lineWidth=3;map.beginPath()
  map.moveTo(0,-15);map.lineTo(10,11);map.lineTo(0,7);map.lineTo(-10,11);map.closePath();map.fill();map.stroke();map.restore()
