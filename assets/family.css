@@ -45,3 +45,12 @@
 .fGrid i{position:absolute;right:8px;top:4px;color:#ab6408;font-style:normal}
 .fEnd button{margin:8px}
 @media(max-width:640px){#family .fTop button{padding:0 .6em}.fTop strong{font-size:15px}}
+#family .rack button#hideClue{font-size:clamp(16px,2.3vw,22px);padding:0 1em}
+#family .rack button:last-child:not(:only-child){max-width:17vw}
+#family .rack .sequence+.fAnswers button{font-size:clamp(16px,5vh,32px)}
+#family .fGrid button:hover{filter:brightness(1.04)}
+#family .fGrid button:active{box-shadow:none}
+#family .fTop strong{white-space:nowrap}
+#family .solved button{pointer-events:none}
+#family .fGrid button{min-height:82px}
+@media(max-width:640px) and (orientation:landscape){#family .fGrid button{width:18%;font-size:13px}#family .fGrid small{font-size:10px}}

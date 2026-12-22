@@ -5,10 +5,13 @@ const family=(()=>{
  const progress=JSON.parse(localStorage.acornTasks||'{"stars":{},"last":{},"level":0}')
  function save(){localStorage.acornTasks=JSON.stringify(progress)}
  function pick(a){
- const key=JSON.stringify(a),index=Math.floor(Math.random()*a.length)
- if(key.length<80||key.length>9000||a.length<2)return a[index]
- const id=key.slice(0,36)+key.length
+ const index=Math.floor(Math.random()*a.length)
+ if(a.length<2||a.length>30)return a[index]
+ const key=JSON.stringify(a)
+ if(key.length>9000)return a[index]
+ const id=String([...key].reduce((acc,c)=>(Math.imul(acc,31)+c.codePointAt(0))|0,0))
  const n=progress.last[id]===index?(index+1)%a.length:index
+ if(Object.keys(progress.last).length>90)progress.last={}
  progress.last[id]=n
  return a[n]
  }
@@ -32,6 +35,7 @@ const family=(()=>{
  }
  function close(){root.replaceChildren();root.hidden=true;awake()}
  function shell(title,back){
+ root.scrollTop=0
  root.replaceChildren();root.hidden=false
  const top=element(root,'div','','fTop')
  button(top,'‹ '+(back===close?'回世界':'回小镇'),back,'fBack')
@@ -39,10 +43,11 @@ const family=(()=>{
  return top
  }
  function home(){
+ root.scrollTop=0
  const top=shell('橡果小镇',close)
  const tools=element(top,'div','','fTools')
- button(tools,progress.level?'挑战版':'轻松版',()=>{progress.level=1-progress.level;save();home()},'fLevel')
- button(tools,duo?'亲子接力':'自己玩',()=>{duo=!duo;progress.duo=duo;save();home()},'fDuo')
+ button(tools,progress.level?'挑战版 ⇄':'轻松版 ⇄',()=>{progress.level=1-progress.level;save();home()},'fLevel')
+ button(tools,duo?'亲子接力 ⇄':'自己玩 ⇄',()=>{duo=!duo;progress.duo=duo;save();home()},'fDuo')
  button(tools,'⭐ '+Object.values(progress.stars).reduce((a,b)=>a+b,0),album,'fStars')
  const main=element(root,'div','','fMain')
  element(main,'h2',duo?'大人和孩子轮流来，一起解决小难题':'今天，想去哪里帮忙？')
@@ -55,13 +60,23 @@ const family=(()=>{
  element(card,'b',a.title);element(card,'small',a.detail)
  }
  }
- function start(a){task=a;step=0;round=a.create();show()}
+ function start(a){
+ task=a;step=0;round=a.create()
+ if(a.id==='Fire'&&progress.stars.Fire){
+ const n=pick(progress.level?[5,6,7,8]:[2,3,4])
+ const d=pick([2,3,4,5])
+ round[0]=pick([round[0],quiz('消防站的窗有四条一样长的边和四个直角，是什么形状？',['正方形','圆形','三角形'],'先数一数边的数量。','正方形的四条边一样长，四个角都是直角。')])
+ round[1]=quiz('路都畅通，选最短的路。',[d+' 格',d+2+' 格',d+4+' 格'],'格子越少，路越短。',d+' 格是最短的。')
+ round[2]=quiz('消防员需要 '+n+' 对手套，共几只？',[n*2+' 只',n+' 只',n*2+2+' 只'],'每对两只，两个两个地数。',n+' + '+n+' = '+n*2+'。')
+ }
+ show()
+}
  function show(){
  done=false
  const q=round[step],top=shell(task.icon+' '+task.title,home)
  element(top,'b',(step+1)+' / '+round.length)
  const main=element(root,'div','','fPlay')
- element(main,'small',duo?(step%2?'大人操作 · 孩子来解释':'孩子操作 · 大人读题'):'想一想，再动手')
+ element(main,'small',duo?(task.id==='Secret'?(step%2?'孩子看图描述 · 大人猜':'大人看图描述 · 孩子猜'):step%2?'大人操作 · 孩子指挥':'孩子操作 · 大人读题'):'想一想，再动手')
  element(main,'h2',q.title)
  const area=element(main,'div','','fArea'),help=element(main,'div','','fHelp')
  const hint=button(help,'提示',()=>{message.textContent=q.hint},'fHint')
@@ -95,18 +110,19 @@ const family=(()=>{
  element(main,'span','⭐')
  element(main,'h2',task.title+' · 第 '+progress.stars[task.id]+' 颗星！')
  element(main,'p',task.praise)
+ if(task.link)button(main,'去世界试玩',()=>{close();startGame(task.link)})
  button(main,'看徽章',album,'fMedals')
  button(main,'换个任务',home,'fAgain').className='fPrimary'
  }
  function quiz(title,options,hint,why){return {title,options,answer:options[0],hint,why}}
- activities.push({id:'Fire',icon:'🚒',title:'消防小队',detail:'找图形 · 选路线',color:'#ffdfd1',praise:'你给消防员送到了合适的装备。',create:()=>[
+ activities.push({id:'Fire',link:1,icon:'🚒',title:'消防小队',detail:'找图形 · 选路线',color:'#ffdfd1',praise:'你给消防员送到了合适的装备。',create:()=>[
  quiz('给消防车装上轮子，选哪种形状？',['● 圆形','▲ 三角形','■ 正方形'],'找没有角、能平稳滚动的形状。','圆形没有角，车轮能平稳滚动。'),
  quiz('两条路都畅通，哪条路更短？',['3 格','5 格','7 格'],'数一数，哪条路经过的格子最少？','3 比 5 和 7 都小。'),
  quiz('消防员需要两对手套。共几只？',['4 只','2 只','6 只'],'一对有两只，再加一对。','两对就是 2 + 2 = 4 只。')
  ]})
 
  function pipes(){
- return {title:'修好水管，让水流到花园',hint:'点一下弯管就能旋转。先接左边，再接右边。',why:'管道接通了，花园又有水啦！',draw(area,reply){
+ return {title:'修好水管，让水流到花园',hint:'点一下弯管就能旋转。让上管连到左边的水龙头，下管连到右边的小苗。',why:'管道接通了，花园又有水啦！',draw(area,reply){
  const angles=[pick([1,2,3]),pick([1,2,3])]
  const row=element(area,'div','','pipeRow')
  element(row,'span','🚰')
@@ -117,7 +133,7 @@ const family=(()=>{
  angles[i]=(angles[i]+1)%4;render()
  if(angles.every(n=>!n)){flower.textContent='🌷';reply(true)}
  },'pipe'+i)
- row.insertBefore(b,flower);b.setAttribute('aria-label',i?'右边弯管':'左边弯管')
+ row.insertBefore(b,flower);b.setAttribute('aria-label',i?'下面的弯管':'上面的弯管')
  b.innerHTML='<svg viewBox="0 0 100 100"><path d="'+(i?'M50 0V30Q50 50 70 50H100':'M0 50H30Q50 50 50 70V100')+'" fill="none" stroke-width="20" stroke-linecap="round"/></svg>'
  function render(){b.firstChild.style.transform='rotate('+angles[i]*90+'deg)';b.firstChild.style.stroke=angles[i]?'#78888e':'#1688ba';b.classList.toggle('connectedPipe',!angles[i])}
  render()
@@ -290,7 +306,7 @@ const family=(()=>{
  ['小房子','12,46 50,12 88,46 12,46|22,46 22,88 78,88 78,46|43,88 43,66 57,66 57,88'],
  ['小帆船','10,65 90,65 72,86 27,86 10,65|50,65 50,10 80,56 50,56|42,25 16,56 42,56 42,25'],
  ['小鱼','10,50 43,22 72,50 43,78 10,50|72,50 90,30 90,70 72,50']]
- activities.push({id:'Think',icon:'🎨',title:'脑力画坊',detail:'推理 · 画图 · 趣闻',color:'#d7eafa',praise:'把画里的形状找出来，再试着用积木搭一搭。',create:()=>{
+ activities.push({id:'Think',link:5,icon:'🎨',title:'脑力画坊',detail:'推理 · 画图 · 趣闻',color:'#d7eafa',praise:'把画里的形状找出来，再试着用积木搭一搭。',create:()=>{
  const [question,correct,a,b,why]=pick(facts)
  const logic=pick([
  quiz('小鹿比小兔高，小兔比小猫高。谁最矮？',['小猫','小兔','小鹿'],'按从高到矮的顺序排一排。','从高到矮是小鹿、小兔、小猫。'),
@@ -298,9 +314,48 @@ const family=(()=>{
  quiz('按规律接着画。▲ ● ● ▲ ● ● ？',['▲','●','■'],'每三个图形是一组。','又该从三角形开始了。')])
  return [logic,tracing(...pick(art)),quiz(question,[correct,a,b],why,why)]
  }})
+ function memory(n){
+ const symbols=['🍎','🌙','🌸','🚗','🐳','🍀']
+ const deck=[...symbols],target=[]
+ while(target.length<n)target.push(...deck.splice(Math.floor(Math.random()*deck.length),1))
+ return {title:duo?'秘密线索 · 看图的人先拿手机':'记住从左到右的图案',hint:duo?'说出每张图的特点，不要直接说名字。':'试着把这些图编成一个小故事。',why:'顺序完全正确！',draw(area,reply){
+ const rack=element(area,'div','','rack')
+ const out=element(rack,'b',target.join('  '),'sequence')
+ const control=element(rack,'div','','fAnswers')
+ let count=0
+ function reveal(){
+ count=0;control.replaceChildren();out.textContent=target.join('  ')
+ area.parentNode.querySelector('h2').textContent=duo?'看图的人记住顺序，再把手机交给伙伴':'记住从左到右的图案'
+ button(control,duo?'藏好，交给伙伴':'我记住了',guess,'hideClue')
+ }
+ function guess(){
+ control.replaceChildren()
+ out.textContent='□ '.repeat(n)
+ area.parentNode.querySelector('h2').textContent=duo?'听伙伴的描述，依次点图案':'按刚才的顺序点图案'
+ for(const icon of symbols){
+ const b=button(control,icon,()=>{
+ if(done)return
+ if(icon!==target[count])return reply(false,duo?'请伙伴再给一个提示。':'再想一想，也可以点重看。')
+ b.disabled=true;count++
+ out.textContent=target.slice(0,count).join(' ')+' □'.repeat(n-count)
+ if(count===n)reply(true)
+ else reply(false,'找到了！继续下一张。')
+ })
+ }
+ button(control,'重看',()=>{if(!done)reveal()})
+ }
+ reveal()
+ }}
+ }
+ activities.push({id:'Secret',icon:'🎁',title:'秘密线索',detail:'说特征 · 练记忆',color:'#f4d9cf',praise:'说说哪个提示最有用。再来一轮，换人描述！',create:()=>[memory(2),memory(progress.level?4:3),memory(progress.level?5:3)]})
  return {home}
 })()
 if(town){
- const link=button(bar,'小镇任务',family.home,'familyBtn')
+ const link=button(bar,'小镇任务',()=>{
+ if(action||running||online)return
+ choice=null
+ if($('paint').textContent.startsWith('结束'))$('paint').click()
+ mark(-1);family.home()
+ },'familyBtn')
  bar.insertBefore(link,$('runWorld'))
 }
