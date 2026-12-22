@@ -115,6 +115,7 @@ function model(item){
  group.children.forEach(p=>p.position.sub(center))
  }
  paintModel(group,item)
+ if(item.sign)label79(group,item.sign)
  if(shared){
  group.children.forEach(p=>p.userData.reusable=true)
  tileCache.set(item.type,group.clone())
@@ -219,3 +220,19 @@ plus.onclick=()=>{zoom=Math.min(5,zoom*1.25);orbit()};minus.onclick=()=>{zoom=Ma
 
 
 
+
+function label79(group,text){
+ const c=document.createElement('canvas');c.width=384;c.height=96
+ const ctx=c.getContext('2d');ctx.fillStyle='#fff1ce';ctx.fillRect(0,0,384,96)
+ ctx.font='bold 48px sans-serif';ctx.fillStyle='#294653';ctx.textAlign='center';ctx.fillText(String(text),192,64,355)
+ const b=new T.Box3().setFromObject(group)
+ const p=mesh(new T.PlaneGeometry(3,.75),0xffffff,0,b.max.y+.5,0,group,new T.CanvasTexture(c))
+ p.material.side=T.DoubleSide;p.userData.ownMap=true
+}
+function sign79(edit){
+ const pane=roomPanel('制作招牌'),input=document.createElement('input')
+ input.maxLength=12;input.placeholder='写下名字';input.value=city[selected].sign||'';pane.append(input)
+ for(const icon of ['🌻','⭐','🚀','🏠','🐿️','❤️'])button(pane,icon,()=>input.value=icon)
+ button(pane,'应用',()=>{dismiss();edit(items=>items.forEach(v=>v.sign=input.value.trim()));refresh()})
+ button(pane,'取消',dismiss)
+}

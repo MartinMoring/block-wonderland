@@ -16,7 +16,7 @@ let data=[],out=0,m=0,k=0,c=1,rot=0,angle=.52,zoom=1,historyList=[],world,parts=
 try{[data,out,m]=JSON.parse(readRecord('acorn'))}catch(e){data=[[0,-1,0,0,0,1],[0,1,0,0,0,4],[1,0,0,0,1,2],[4,0,0,0,2,1]]}
 function say(t){tip.textContent=t;tip.style.display='flex';clearTimeout(timer);timer=setTimeout(()=>tip.style.display='none',3200)}
 function mesh(g,color,x,y,z,parent=land,map=null){let p=new T.Mesh(g,new T.MeshPhongMaterial({color,map,shininess:9}));p.position.set(x,y,z);p.receiveShadow=p.castShadow=true;parent.add(p);return p}
-function dispose(p){p.parent.remove(p);if(p.userData.reusable)return;p.material.dispose();if(!p.geometry.userData?.pooled)p.geometry.dispose()}
+function dispose(p){p.parent.remove(p);if(p.userData.reusable)return;if(p.userData.ownMap)p.material.map?.dispose();p.material.dispose();if(!p.geometry.userData?.pooled)p.geometry.dispose()}
 function size(t,q){let [w,h,d]=dims[t];return q%2?[d,h,w]:[w,h,d]}
 function block([t,x,z,q,y,col]){
 let [w,h,d]=dims[t],g=t>=7?brickGeometry(t):t===3?new T.CylinderGeometry(.49,.49,h,32):t===4?new T.CylinderGeometry(.69,.69,1,3):new RoundedBoxGeometry(w-.012,h-.008,d-.012,2,.065)

@@ -126,6 +126,7 @@ $('spin').onclick=()=>edit(items=>{
  if(!online&&['传送门','车站'].includes(city[selected].type))option('link67','连接世界',()=>link67(selected))
  option('layer57','测量与分层',layer57)
  option('advanced56','镜像和阵列',array56)
+ if(!online&&!tiles.includes(city[selected].type)&&!lock())option('sign79','贴纸与招牌',()=>sign79(edit))
  option('box23','框选',boxSelect)
  option('repeat23','连续复制',repeatModels)
  if(chosen.size>1)option('align23','一键对齐',()=>alignment(edit))
